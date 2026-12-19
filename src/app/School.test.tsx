@@ -13,9 +13,11 @@ function advance(seconds: number) {
     vi.advanceTimersByTime(250)
   })
 }
-function begin() {
+function begin(minutes: 25 | 50 = 50) {
   render(<School student={student} exit={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: /50분 \/ 10분/ }))
+  fireEvent.click(
+    screen.getByRole('button', { name: minutes === 50 ? /50분 \/ 10분/ : /25분 \/ 5분/ }),
+  )
   click('시작')
 }
 
@@ -294,3 +296,27 @@ it('게시판에서 권한 요청이 진행되는 동안 중복 클릭을 막고
   click('◀ 쉬는 시간')
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it.each([25, 50] as const)(
+  '개발용 넘기기로 %i분 수업의 남은 시간만 기록하고 다음 교시로 이동한다',
+  (minutes) => {
+    begin(minutes)
+    expect(screen.queryByRole('button', { name: /넘기기/ })).toBeNull()
+    advance(readySeconds + 17)
+    click('수업 넘기기')
+    expect(screen.getByRole('timer').textContent).toBe('00:00')
+    expect(screen.queryByRole('button', { name: /넘기기/ })).toBeNull()
+    advance(4)
+    expect(screen.getByRole('timer').textContent).toBe(minutes === 50 ? '10:00' : '05:00')
+    advance(11)
+    click('휴식 넘기기')
+    expect(screen.queryByRole('button', { name: /넘기기/ })).toBeNull()
+    advance(readySeconds)
+    expect(screen.getByRole('timer').textContent).toBe(minutes + ':00')
+    expect(load(student).days[dateKey()]).toMatchObject({
+      seconds: minutes * 60,
+      periods: minutes / 50,
+    })
+    expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
+  },
+)

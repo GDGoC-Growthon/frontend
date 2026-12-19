@@ -11,6 +11,7 @@ import { Setup } from '../features/schedule/Setup'
 import { TimetableDialog } from '../features/schedule/Timetable'
 import { Choices, Quit } from '../features/session/Choices'
 import { notificationsEnabled } from '../features/session/notifications'
+import { breakLength, duration } from '../features/session/session'
 import { enableSound } from '../features/session/sound'
 import { useSession } from '../features/session/useSession'
 
@@ -106,6 +107,28 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
+      {import.meta.env.DEV &&
+        !modal &&
+        !s.interruption &&
+        (s.phase === 'class' || s.phase === 'break') && (
+          <button
+            type="button"
+            title="남은 시간을 건너뜁니다. 수업은 전체 시간이 공부 기록에 반영됩니다."
+            className="border-ink bg-pine text-paper absolute top-8 left-8 flex h-16 items-center gap-3 rounded-full border-[3px] pr-6 pl-3 text-[23px] font-bold shadow-[0_4px_0_#352924]"
+            onClick={() => {
+              const end = s.phase === 'class' ? duration(s) : breakLength(s)
+              dispatch({ type: 'tick', seconds: end - s.elapsed })
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="text-ink rounded-full bg-[#ffd36b] px-3 py-1.5 text-[19px]"
+            >
+              테스트
+            </span>
+            {s.phase === 'class' ? '수업 넘기기' : '휴식 넘기기'}
+          </button>
+        )}
       {toast && toast !== alertMessage && s.phase === 'class' && !modal && (
         <p
           role="status"
