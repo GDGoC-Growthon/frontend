@@ -134,3 +134,91 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
   expect(close).toHaveBeenCalledOnce()
   expect(screen.getByText('경고')).toBeDefined()
 })
+
+it('목표 입력을 검증하고 달력에서 다음 해 날짜를 골라 저장한다', () => {
+  begin()
+  advance(3009)
+  click('칠판 — 나의 목표')
+  const field = screen.getByPlaceholderText('예) 수능')
+  fireEvent.change(field, { target: { value: '가나다라마바사아자차카' } })
+  expect(screen.getByText('10자 이내로 써 주세요')).toBeDefined()
+  fireEvent.change(field, { target: { value: '기말고사' } })
+  const picker = screen.getByRole('button', { name: /D-day 날짜/ })
+  fireEvent.click(picker)
+  expect(screen.getByRole('button', { name: '2026-12-18' }).hasAttribute('disabled')).toBe(true)
+  fireEvent.keyDown(picker, { key: 'Escape' })
+  expect(picker.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(picker)
+  click('다음 달')
+  click('2027-01-11')
+  expect(screen.getByText('기말고사 D-23')).toBeDefined()
+  click('저장')
+  expect(load(student).goal).toEqual({ text: '기말고사', date: '2027-01-11' })
+  click('칠판 — 나의 목표')
+  expect(screen.getByText('2027.01.11')).toBeDefined()
+})
+
+it('알림을 차단한 뒤 게시판의 직접 허용 안내에서 권한 변경을 감지한다', async () => {
+  const notification = {
+    permission: 'default',
+    requestPermission: vi.fn(async () => {
+      notification.permission = 'denied'
+      return 'denied'
+    }),
+  }
+  vi.stubGlobal('Notification', notification)
+  begin()
+  await act(async () => {
+    click('켤게요')
+  })
+  click('다음에 할게요')
+  advance(3009)
+  click('게시판')
+  await act(async () => {
+    click('알림 켜고 도전하기')
+  })
+  expect(screen.getByRole('dialog', { name: '알림이 차단되어 있어요' })).toBeDefined()
+  notification.permission = 'granted'
+  fireEvent.focus(window)
+  expect(screen.queryByRole('button', { name: '잠긴 게시판' })).toBeNull()
+  expect(screen.getByText('알림이 켜졌어요')).toBeDefined()
+  expect(notification.requestPermission).toHaveBeenCalledOnce()
+  act(() => {
+    vi.advanceTimersByTime(2300)
+  })
+  expect(screen.queryByText('알림이 켜졌어요')).toBeNull()
+})
+
+it('컴퓨터 공부 모드에서 알림 없이 호명하면 화면 응답으로 복귀한다', () => {
+  vi.stubGlobal('Notification', { permission: 'denied' })
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  begin()
+  click('괜찮아요')
+  advance(5)
+  click('컴퓨터 공부 모드로 전환')
+  vi.mocked(document.hasFocus).mockReturnValue(false)
+  fireEvent.blur(window)
+  advance(30)
+  vi.mocked(document.hasFocus).mockReturnValue(true)
+  fireEvent.focus(window)
+  expect(screen.getByText(/김뽀모, 너 딴짓/)).toBeDefined()
+  click('네!')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('세 번째 알람을 놓치면 낮잠을 종료하고 기록의 상장을 넘겨 본다', () => {
+  begin()
+  advance(7000)
+  fireEvent.click(screen.getByRole('button', { name: /엎드려 자기/ }))
+  advance(1320)
+  expect(screen.getByText('마지막이다!')).toBeDefined()
+  advance(60)
+  expect(screen.getByRole('timer').textContent).toBe('00:00')
+  click('확인')
+  advance(3)
+  expect(screen.getByText('노력상 · 첫 교시 완료')).toBeDefined()
+  click('다음 상장')
+  expect(screen.getByText('학업우수상')).toBeDefined()
+  click('이전 상장')
+  expect(screen.getByText('노력상')).toBeDefined()
+})
