@@ -20,8 +20,9 @@ function NameTag({ name, title }: Student) {
 }
 
 const prompts = {
+  seat: { label: '자리에 앉기', left: 747, top: 755 },
   timetable: { label: '시간표 열기', left: 284, top: 180 },
-  goal: { label: '목표 설정', left: 1110, top: 180 },
+  goal: { label: '목표 설정', left: 1110, top: 74 },
   board: { label: '게시판 열기', left: 1395, top: 180 },
 }
 
@@ -48,11 +49,15 @@ export function Students({ book, enabled, open }: Props) {
           className="absolute"
           style={{
             transform: `translate3d(${player.x}px,${player.y}px,0) scale(${scale})`,
-            zIndex: player.leavingSeat ? 1 : 0,
+            zIndex: player.seatMotion ? 1 : 0,
           }}
         >
           <WalkingStudent
-            player={action && !walking ? { ...player, facing: 'up' } : player}
+            player={
+              action && !walking
+                ? { ...player, facing: action === 'seat' ? 'right' : 'up' }
+                : player
+            }
             walking={walking}
           />
         </div>

@@ -21,6 +21,10 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
       cancelAnimationFrame(frame)
       frame = 0
       setWalking(false)
+      if (position.current?.seatMotion === 'sit') {
+        position.current = null
+        setPlayer(null)
+      }
     }
     function update(now: number) {
       const keys = new Set(held)
@@ -32,9 +36,13 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
       const next = move(previous, keys, Math.min(0.05, Math.max(0, now - last) / 1000))
       last = now
       position.current = next
+      if (next.seatMotion === 'sit' && next.x === start.x) {
+        stop()
+        return
+      }
       setPlayer(next)
       setWalking(next !== previous)
-      if (next.leavingSeat || keys.size) frame = requestAnimationFrame(update)
+      if (next.seatMotion || keys.size) frame = requestAnimationFrame(update)
       else stop()
     }
     function keyDown(event: KeyboardEvent) {
@@ -53,14 +61,22 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
       )
         return
       if (event.code === 'KeyE') {
-        const action = position.current && nearbyAction(position.current)
+        const current = position.current
+        if (!current) return
+        const action = nearbyAction(current)
         if (action) {
+          // The goal dialog focuses its text field during this keydown.
+          event.preventDefault()
           stop()
-          interact(action)
+          if (action === 'seat') {
+            position.current = { ...current, seatMotion: 'sit' }
+            last = performance.now()
+            frame = requestAnimationFrame(update)
+          } else interact(action)
         }
         return
       }
-      if (!directions.has(event.code)) return
+      if (position.current?.seatMotion === 'sit' || !directions.has(event.code)) return
       held.add(event.code)
       const now = performance.now()
       taps.set(event.code, now + 110)

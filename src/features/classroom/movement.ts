@@ -3,7 +3,7 @@ export interface Walker {
   x: number
   y: number
   facing: Facing
-  leavingSeat: boolean
+  seatMotion?: 'leave' | 'sit'
   distance: number
 }
 
@@ -12,7 +12,7 @@ export const start: Walker = {
   x: 867,
   y: 1030,
   facing: 'left',
-  leavingSeat: true,
+  seatMotion: 'leave',
   distance: 0,
 }
 const aisles = [
@@ -25,7 +25,10 @@ const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n,
 
 export type ClassroomDialog = 'timetable' | 'goal' | 'board'
 
-export function nearbyAction({ x, y }: Walker): ClassroomDialog | undefined {
+export function nearbyAction({ x, y, seatMotion }: Walker): ClassroomDialog | 'seat' | undefined {
+  if (seatMotion) return
+  const [left, right] = aisles[0]
+  if (x >= left && x <= right && y >= 920) return 'seat'
   if (y > frontRow) return
   if (x < 555) return 'timetable'
   return x < 1340 ? 'goal' : 'board'
@@ -33,12 +36,24 @@ export function nearbyAction({ x, y }: Walker): ClassroomDialog | undefined {
 
 export function move(player: Walker, keys: ReadonlySet<string>, seconds: number): Walker {
   const pace = 285 * seconds
-  if (player.leavingSeat) {
+  if (player.seatMotion === 'sit') {
+    // Walk back along the aisle to the last row before crossing behind the chair.
+    const dy = Math.min(start.y - player.y, pace)
+    const dx = Math.min(start.x - player.x, pace - dy)
+    return {
+      ...player,
+      x: player.x + dx,
+      y: player.y + dy,
+      facing: dy > 0 ? 'down' : 'right',
+      distance: player.distance + dx + dy,
+    }
+  }
+  if (player.seatMotion === 'leave') {
     const x = Math.max(670, player.x - pace)
     return {
       ...player,
       x,
-      leavingSeat: x > 670,
+      seatMotion: x > 670 ? 'leave' : undefined,
       distance: player.distance + player.x - x,
     }
   }
@@ -58,6 +73,5 @@ export function move(player: Walker, keys: ReadonlySet<string>, seconds: number)
     y,
     facing,
     distance: player.distance + distance,
-    leavingSeat: false,
   }
 }
