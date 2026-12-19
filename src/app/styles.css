@@ -1,1 +1,83 @@
 @import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable.css';
+
+@theme {
+  --font-sans: 'Pretendard Variable', sans-serif;
+  --color-ink: #352924;
+  --color-paper: #fffbf0;
+  --color-pine: #375949;
+  --color-mint: #a7cbb6;
+  --color-muted: #66554a;
+  --color-line: #ddd6c4;
+  --color-alert: #ae3a27;
+  --shadow-panel: 2px 9px 0 rgb(46 31 20 / 75%);
+}
+body {
+  background: #182c26;
+  color: var(--color-ink);
+  overflow: hidden;
+  line-height: 1.2;
+}
+button:enabled {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 4px solid #e69547;
+  outline-offset: 3px;
+}
+button {
+  transition:
+    filter 120ms,
+    translate 120ms,
+    box-shadow 120ms;
+}
+button:enabled:hover {
+  filter: brightness(1.06);
+  translate: 0 -3px;
+}
+button:enabled:active {
+  translate: 0 3px;
+  box-shadow: none;
+}
+.stage {
+  width: 1920px;
+  height: 1080px;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--scale));
+  overflow: hidden;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+dialog::backdrop {
+  background: rgb(24 44 38 / 44%);
+}
+dialog.night::backdrop {
+  background: rgb(21 35 68 / 65%);
+}
+dialog.clear::backdrop {
+  background: transparent;
+}
+@layer components {
+  .field {
+    @apply border-ink bg-paper rounded-[14px] border-[3px] px-[18px] text-[22px] font-medium;
+  }
+  .card {
+    @apply border-ink bg-paper shadow-panel rounded-[22px] border-4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
