@@ -1,6 +1,7 @@
 import { Actions, Button } from '../../shared/Button'
 import { Modal, Panel } from '../../shared/Modal'
 import { alarmNumber, type Session, type sessionReducer } from './session'
+import './choices.css'
 import type { Dispatch } from 'react'
 
 type Props = {
@@ -10,7 +11,7 @@ type Props = {
 }
 
 const choices = [
-  ['meal', '밥 먹으러 가기', '시간 제한 없이 쉬어요', '원할 때 [복귀]로 돌아와요', '#ffe8b9'],
+  ['meal', '밥 먹으러 가기', '시간 제한 없이 쉬어요', '원할 때 [착석]으로 복귀', '#ffe8b9'],
   ['sleep', '엎드려 자기', '20분 낮잠', '알람으로 깨워 줘요', '#d4e6e9'],
   ['study', '바로 자율 선택', '점심 없이', '바로 다음 공부를 골라요', '#d4e8d8'],
 ] as const
@@ -22,7 +23,7 @@ export function Choices({ session: s, dispatch, name }: Props) {
     case 'lunch':
       return (
         <Panel label="점심시간" large width={1040} height={560}>
-          <h3 className="my-[24px] text-center text-[28px] font-bold">
+          <h3 className="mt-[27px] mb-[34px] text-center text-[28px] font-bold">
             정규 교시를 다 마쳐서 열렸어요
           </h3>
           <div className="flex justify-center gap-[30px]">
@@ -30,14 +31,14 @@ export function Choices({ session: s, dispatch, name }: Props) {
               <button
                 key={icon}
                 style={{ background }}
-                className="border-ink flex h-[350px] w-[300px] flex-col items-center rounded-[14px] border-[3px] pt-[58px] text-xl shadow-[2px_6px_0_#2e1f14bf]"
+                className="choice border-ink flex h-[350px] w-[300px] flex-col items-center rounded-[14px] border-[3px] pt-[59px] text-[20px] shadow-[2px_6px_0_#2e1f14bf]"
                 onClick={() =>
                   dispatch({ type: 'go', phase: i === 0 ? 'meal' : i === 1 ? 'nap' : 'extra' })
                 }
               >
                 <img width="128" className="h-[98px]" src={`/art/${icon}.svg`} alt="" />
                 <strong className="mt-3 mb-6 text-[30px]">{title}</strong>
-                <span className="text-muted">
+                <span className="text-[#64584d]">
                   {line1}
                   <br />
                   {line2}
@@ -90,22 +91,24 @@ export function Choices({ session: s, dispatch, name }: Props) {
     case 'extra':
       return (
         <Panel label="자율 선택" large width={1040} height={560}>
-          <h3 className="my-[28px] text-center text-[36px] font-bold">한 교시 더 할래?</h3>
+          <h3 className="my-[33px] text-center text-[36px] font-bold">한 교시 더 할래?</h3>
           <div className="mx-9 grid grid-cols-2 gap-5">
             {([50, 25] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => dispatch({ type: 'extend', minutes: m })}
-                className={`grid h-[186px] place-items-center rounded-[14px] border-[3px] py-1 text-xl shadow-[2px_5px_0_#2e1f14bf] ${m === 50 ? 'bg-[#d9eddb]' : 'bg-[#fde8c0]'}`}
+                className={`choice grid h-[186px] place-items-center rounded-[14px] border-[3px] py-1 text-xl shadow-[2px_5px_0_#2e1f14bf] ${m === 50 ? 'bg-[#d9eddb]' : 'bg-[#fde8c0]'}`}
               >
                 <strong className="text-[30px]">{m === 50 ? '한 교시 더' : '짧게 한 교시'}</strong>
                 {m}분 ({m / 50}교시)
                 <img src={m === 50 ? '/art/long.svg' : '/art/short.svg'} width="52" alt="" />
               </button>
             ))}
-            <Button onClick={close} className="col-span-2 h-[130px] text-[30px]">
+            <Button onClick={close} className="choice col-span-2 h-[130px] text-[30px]">
               하교하기
-              <span className="mt-5 block text-xl font-medium">오늘은 여기까지, 종례로 가요</span>
+              <span className="text-muted mt-5 block text-[20px] font-normal">
+                오늘은 여기까지, 종례로 가요
+              </span>
             </Button>
           </div>
         </Panel>
@@ -118,7 +121,7 @@ export function Choices({ session: s, dispatch, name }: Props) {
 function ReturnButton({ onClick }: { onClick: () => void }) {
   return (
     <Button
-      className="absolute bottom-[70px] left-[800px] h-20 w-[320px] text-[30px]"
+      className="return-button absolute bottom-[70px] left-[800px] h-20 w-[320px] text-[30px]"
       onClick={onClick}
     >
       복귀
