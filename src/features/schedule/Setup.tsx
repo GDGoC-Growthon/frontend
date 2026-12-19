@@ -1,5 +1,5 @@
 import { notificationsEnabled, requestAlerts } from '../session/notifications'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Actions, Button } from '../../shared/Button'
 import { Modal, Panel } from '../../shared/Modal'
 import { Timetable } from './Timetable'
@@ -79,16 +79,30 @@ export function NotificationGuide({
 export function Setup({ start }: { start: (minutes: Minutes) => void }) {
   const [choice, select] = useState<Minutes>()
   const [prompt, setPrompt] = useState<'ask' | 'blocked' | 'requesting'>()
+  const started = useRef(false)
   function begin() {
-    if (choice) start(choice)
+    if (!choice || started.current) return
+    started.current = true
+    start(choice)
   }
   async function allow() {
     setPrompt('requesting')
     const permission = await requestAlerts()
+    if (started.current) return
     if (permission === 'denied') setPrompt('blocked')
     else begin()
   }
-  if (prompt === 'requesting') return <Modal label="알림 권한 요청 중">{null}</Modal>
+  if (prompt === 'requesting')
+    return (
+      <Modal label="알림 권한 요청 중" onCancel={begin}>
+        <div className="card absolute bottom-14 flex items-center gap-10 px-9 py-5 text-[22px]">
+          <p role="status">브라우저의 알림 허용을 기다리고 있어요.</p>
+          <Button className="h-16 px-6" onClick={begin}>
+            알림 없이 시작
+          </Button>
+        </div>
+      </Modal>
+    )
   if (prompt)
     return (
       <NotificationGuide blocked={prompt === 'blocked'} close={begin} allow={() => void allow()} />

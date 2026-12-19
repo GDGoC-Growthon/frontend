@@ -259,3 +259,21 @@ it.each([
   expect(screen.getByRole('dialog', { name: '조퇴증' })).toBeDefined()
   expect(screen.getByRole('timer').textContent).toBe(remaining)
 })
+
+it('권한 요청 대기 중에도 시작하고 늦게 응답이 와도 수업을 다시 시작하지 않는다', async () => {
+  let resolve!: (permission: NotificationPermission) => void
+  const request = new Promise<NotificationPermission>((done) => {
+    resolve = done
+  })
+  vi.stubGlobal('Notification', { permission: 'default', requestPermission: () => request })
+  begin()
+  click('켤게요')
+  click('알림 없이 시작')
+  advance(65)
+  await act(async () => {
+    resolve('granted')
+    await request
+  })
+  expect(screen.getByRole('timer').textContent).toBe('49:00')
+  expect(screen.getByText('1교시 · 공부 중')).toBeDefined()
+})
