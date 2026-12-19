@@ -29,13 +29,15 @@ export function GoalForm({
         <label className="relative block h-[148px]">
           나의 목표 (10자 이내)
           <input
-            className="field aria-invalid:border-alert mt-3 block h-[62px] w-full rounded-lg pr-28"
+            className="field aria-invalid:border-alert mt-3 block h-[62px] w-full pr-28"
             aria-invalid={length > 10}
             placeholder="예) 수능"
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <span className="text-muted absolute top-[54px] right-8 text-lg">{length} / 10</span>
+          <span className="absolute top-[54px] right-8 text-[18px] font-medium text-[#877966]">
+            {length} / 10
+          </span>
           {length > 10 && <span className="text-alert text-lg">10자 이내로 써 주세요</span>}
         </label>
         <DatePicker value={date} onChange={setDate} />

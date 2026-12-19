@@ -48,7 +48,7 @@ export function DatePicker({ value, onChange }: Props) {
         type="button"
         aria-labelledby="date-label date-value"
         aria-expanded={open}
-        className="field mt-3 block h-[62px] w-full rounded-lg text-left enabled:hover:translate-none!"
+        className="field mt-3 block h-[62px] w-full rounded-lg border-2 text-left enabled:hover:translate-none!"
         onClick={() => setOpen(!open)}
       >
         <span id="date-value" className={value ? '' : 'text-[#877966]'}>

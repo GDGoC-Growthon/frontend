@@ -97,14 +97,17 @@ export function Choices({ session: s, dispatch, name }: Props) {
               <button
                 key={m}
                 onClick={() => dispatch({ type: 'extend', minutes: m })}
-                className={`choice grid h-[186px] place-items-center rounded-[14px] border-[3px] py-1 text-xl shadow-[2px_5px_0_#2e1f14bf] ${m === 50 ? 'bg-[#d9eddb]' : 'bg-[#fde8c0]'}`}
+                className={`choice grid h-[186px] place-items-center rounded-[20px] border-[3px] py-1 text-xl shadow-[2px_5px_0_#2e1f14bf] ${m === 50 ? 'bg-[#d9eddb]' : 'bg-[#fde8c0]'}`}
               >
                 <strong className="text-[30px]">{m === 50 ? '한 교시 더' : '짧게 한 교시'}</strong>
                 {m}분 ({m / 50}교시)
                 <img src={m === 50 ? '/art/long.svg' : '/art/short.svg'} width="52" alt="" />
               </button>
             ))}
-            <Button onClick={close} className="choice col-span-2 h-[130px] text-[30px]">
+            <Button
+              onClick={close}
+              className="choice col-span-2 h-[130px] rounded-[20px] text-[30px]"
+            >
               하교하기
               <span className="text-muted mt-5 block text-[20px] font-normal">
                 오늘은 여기까지, 종례로 가요
