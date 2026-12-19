@@ -1,0 +1,185 @@
+import { useState } from 'react'
+import { Button } from '../../shared/Button'
+import { Modal } from '../../shared/Modal'
+import { NotificationGuide } from '../schedule/Setup'
+import { requestAlerts } from '../session/notifications'
+import { studyTime } from '../session/session'
+import { challenges, earned, progress, ranking, type RecordBook } from './records'
+import { Award } from './Report'
+
+type Props = { book: RecordBook; date: string }
+type BoardProps = Props & {
+  close: () => void
+  change: (patch: Partial<Pick<RecordBook, 'title' | 'pinned'>>) => void
+  enable: () => void
+}
+export function Pinned({ book, date }: Props) {
+  const id = book.pinned
+  if (id === undefined || !book.participates) return null
+  const [value, goal] = progress(book, date, ranking(book, date)[0]?.id === book.id)[id]
+  return (
+    <aside className="card absolute top-5 right-5 h-[120px] w-[340px] px-4 py-3 text-[15px] font-bold">
+      고정한 도전과제
+      <p className="mt-1 text-[19px]">{challenges[id][1]}</p>
+      <div className="mt-3 flex items-center gap-2">
+        <progress className="accent-pine h-3 grow" max={goal} value={value} />
+        {value} / {goal}
+        {challenges[id][3]}
+      </div>
+    </aside>
+  )
+}
+
+function Rankings({ book, date }: Props) {
+  const rows = ranking(book, date)
+  const index = rows.findIndex((row) => row.id === book.id)
+  const own = index >= 0 ? rows[index] : undefined
+  return (
+    <section className="h-full w-[740px] rounded-[18px] border-[3px] px-[27px] pt-[21px]">
+      <h3 className="mb-[27px] text-2xl font-bold">이달의 공부왕 · {Number(date.slice(5, 7))}월</h3>
+      {Array.from({ length: 7 }, (_, i) => {
+        const row = rows[i]
+        return (
+          <div
+            key={i}
+            className="mb-3 flex h-[66px] items-center rounded-[10px] border-2 px-5 text-[19px] font-bold"
+            style={{
+              background: ['#ffdc80', '#d7dfe6', '#e8b188'][i] ?? (i % 2 ? '#f6ebd5' : '#fffbf0'),
+            }}
+          >
+            <span className="w-[50px] text-2xl">{i + 1}</span>
+            <span className="max-w-[135px] truncate">{row?.name ?? '—'}</span>
+            {row?.title !== undefined && (
+              <span className="text-muted ml-6 text-base">〈{challenges[row.title][1]}〉</span>
+            )}
+            <span className="ml-auto text-lg">{row ? studyTime(row.score) : '—'}</span>
+          </div>
+        )
+      })}
+      <div className="border-ink bg-pine text-paper mt-8 flex h-[70px] items-center gap-7 rounded-[10px] border-2 px-5 text-[19px] font-bold">
+        내 순위 <strong className="text-[26px]">{own ? index + 1 + '위' : '—'}</strong>
+        <span className="max-w-[160px] truncate">{book.name}</span>
+        {book.title !== undefined && (
+          <span className="text-base">〈{challenges[book.title][1]}〉</span>
+        )}
+        <span className="ml-auto text-[17px]">{own ? studyTime(own.score) : '—'}</span>
+      </div>
+    </section>
+  )
+}
+
+export function Board({ book, date, close, change, enable }: BoardProps) {
+  const [received, filter] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  const [shake, setShake] = useState(0)
+  const locked = !book.participates
+  const awards = earned(book, date)
+  async function ask() {
+    if (await requestAlerts()) {
+      enable()
+      setBlocked(false)
+    } else setBlocked(true)
+  }
+  return (
+    <Modal label="게시판" onCancel={close}>
+      <div className="card relative h-[940px] w-[1600px] px-[46px] pt-[22px]">
+        <header className="mb-8 flex items-center justify-between">
+          <h2 className="text-[36px] font-bold">게시판</h2>
+          <Button className="h-[52px] w-[200px] text-lg" onClick={close}>
+            ◀ 쉬는 시간
+          </Button>
+        </header>
+        <div
+          inert={locked}
+          className={`flex h-[780px] gap-[30px] ${locked ? 'opacity-60 grayscale' : ''}`}
+        >
+          <Rankings book={book} date={date} />
+          <section className="w-[730px] rounded-[18px] border-[3px] px-[27px] pt-[15px]">
+            <header className="mb-5 flex items-center gap-2.5">
+              <h3 className="mr-auto text-2xl font-bold">도전과제</h3>
+              {['전체', '받은 것'].map((label, i) => (
+                <Button
+                  key={label}
+                  primary={received === !!i}
+                  aria-pressed={received === !!i}
+                  className="h-10 w-[90px] text-[17px]"
+                  onClick={() => filter(!!i)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </header>
+            <div className="h-[680px] [scrollbar-color:#a4ab9d_#f6ebd5] overflow-y-auto py-1">
+              {received && !awards.length && (
+                <p className="text-muted mt-28 text-center text-xl">받은 상장이 없어요</p>
+              )}
+              {challenges.map(([award, title, description], id) => {
+                const has = awards.includes(id)
+                if (received && !has) return null
+                const selected = has ? book.title === id : book.pinned === id
+                const label = has ? (selected ? '해제' : '달기') : selected ? '고정됨' : '고정'
+                return (
+                  <article className="mb-4 flex w-[640px] gap-[14px]" key={award}>
+                    <Award id={id} />
+                    <div className="flex grow items-center justify-between rounded-xl border-2 px-[22px]">
+                      <div>
+                        <h4 className="mb-4 text-[24px] font-bold">{title}</h4>
+                        <p className="text-[16px]">{description}</p>
+                      </div>
+                      <Button
+                        primary={selected}
+                        aria-label={title + ' ' + label}
+                        aria-pressed={selected}
+                        className="h-11 w-[104px] text-lg"
+                        onClick={() =>
+                          change({ [has ? 'title' : 'pinned']: selected ? undefined : id })
+                        }
+                      >
+                        {label}
+                      </Button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        </div>
+        {locked && (
+          <>
+            <button
+              aria-label="잠긴 게시판"
+              onClick={() => setShake((s) => s + 1)}
+              className="absolute inset-x-[46px] top-[106px] h-[740px]"
+            >
+              {[296, 910].map((left) => (
+                <img
+                  key={left}
+                  className="absolute top-7 w-5"
+                  style={{ left }}
+                  src="/art/lock.svg"
+                  alt=""
+                />
+              ))}
+            </button>
+            <div
+              key={shake}
+              className={`bg-pine absolute bottom-3 left-1/2 flex h-[72px] w-[800px] -translate-x-1/2 items-center gap-4 rounded-2xl border-[3px] px-4 text-[19px] ${shake ? 'shake' : ''}`}
+            >
+              <img src="/art/bell.svg" width="26" alt="" />
+              <span className="text-paper mr-auto">
+                알림을 켜면 공부왕 랭킹과 도전과제에 참여할 수 있어요
+              </span>
+              <Button className="h-[52px] w-[196px] text-base" onClick={() => void ask()}>
+                알림 켜고 도전하기
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+      <Pinned book={book} date={date} />
+      {blocked && (
+        <NotificationGuide blocked close={() => setBlocked(false)} allow={() => void ask()} />
+      )}
+    </Modal>
+  )
+}
