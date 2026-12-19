@@ -88,7 +88,7 @@ export function Classroom({ s, book, prior, open, children }: Props) {
     (s.phase === 'finished' && s.elapsed < 2) ||
     (s.phase === 'break' && breakLength(s) - s.elapsed <= 30)
   return (
-    <>
+    <div className="font-school">
       <img src="/art/room.svg" className="absolute inset-0" alt="뽀모고 교실" />
       {text && (
         <div className="text-paper absolute top-[187px] left-[555px] w-[810px] text-center font-bold">
@@ -178,6 +178,6 @@ export function Classroom({ s, book, prior, open, children }: Props) {
       )}
       {s.phase === 'nap' && !alarmNumber(s) && <div className="sr-only">20분 낮잠</div>}
       {children}
-    </>
+    </div>
   )
 }

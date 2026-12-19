@@ -1,7 +1,10 @@
 @import 'tailwindcss';
 @import 'pretendard/dist/web/variable/pretendardvariable.css';
 
+@import '@fontsource-variable/noto-sans-kr';
+
 @theme {
+  --font-school: 'Noto Sans KR Variable', 'Pretendard Variable', sans-serif;
   --font-sans: 'Pretendard Variable', sans-serif;
   --color-ink: #352924;
   --color-paper: #fffbf0;

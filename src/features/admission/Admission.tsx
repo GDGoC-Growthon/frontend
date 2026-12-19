@@ -14,23 +14,25 @@ export function Admission({ onEnter }: Props) {
   return (
     <>
       <img className="size-full" src="/art/gate.svg" alt="벚나무가 핀 뽀모고등학교 정문" />
+
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        {Array.from({ length: 18 }, (_, i) => (
+          <img
+            key={i}
+            src="/art/petal.svg"
+            alt=""
+            className="petal"
+            style={{
+              left: (i % 2 ? 1480 : 0) + ((i * 157) % 410),
+              animationDelay: -i * 1.37 + 's',
+              animationDuration: 7 + (i % 5) + 's',
+            }}
+          />
+        ))}
+      </div>
       {step === 'gate' && (
         <>
-          <div aria-hidden className="pointer-events-none absolute inset-0">
-            {Array.from({ length: 18 }, (_, i) => (
-              <img
-                key={i}
-                src="/art/petal.svg"
-                alt=""
-                className="petal"
-                style={{
-                  left: (i % 2 ? 1480 : 0) + ((i * 157) % 410),
-                  animationDelay: -i * 1.37 + 's',
-                  animationDuration: 7 + (i % 5) + 's',
-                }}
-              />
-            ))}
-          </div>
+          {' '}
           <h1 className="absolute top-[21px] left-[747px] drop-shadow-[2px_6px_0_#2e1f14bf]">
             <img src="/art/title.svg" width="429" alt="뽀모고" />
           </h1>
@@ -108,7 +110,7 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
             <label key={key} className="block h-[130px] text-[20px] font-bold">
               {label}
               <input
-                className="field my-2 block h-14 w-full"
+                className="field my-2 block h-14 w-full font-normal"
                 autoComplete={key === 'id' ? 'username' : 'current-password'}
                 type={key === 'id' ? 'text' : 'password'}
                 value={form[key]}
@@ -119,7 +121,7 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
                 }}
               />
               <span
-                className={`-mt-1 ml-1 block text-[18px] font-medium ${error === key ? 'text-alert' : 'text-[#526352]'}`}
+                className={`-mt-1 ml-1 block text-[18px] font-bold ${error === key ? 'text-[#d9443a]' : 'text-[#526352]'}`}
               >
                 {error === key ? message : hint}
               </span>
@@ -206,7 +208,7 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
                 autoComplete={autoComplete}
                 disabled={busy}
                 aria-invalid={!!error}
-                className="field aria-invalid:border-alert h-[62px] w-full pr-16"
+                className="field h-[62px] w-full pr-16 font-normal"
                 type={key === 'password' ? 'password' : 'text'}
                 value={form[key]}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
@@ -214,10 +216,13 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
                 onBlur={() => setTouched({ ...touched, [key]: true })}
               />
               {!errors[key] && (
-                <span className="text-pine absolute top-2 right-4 text-4xl font-bold">○</span>
+                <span
+                  aria-label="입력 확인"
+                  className="border-ink absolute top-3 right-4 size-[38px] rounded-full border-[3px]"
+                />
               )}
               <span
-                className={`block pt-2 pl-1 text-[17px] font-medium ${error ? 'text-alert' : 'text-[#526352]'}`}
+                className={`block pt-2 pl-1 text-[17px] font-bold ${error ? 'text-[#d9443a]' : 'text-[#526352]'}`}
               >
                 {error || hint}
               </span>
@@ -235,7 +240,7 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
         <button
           type="submit"
           disabled={busy || Object.values(errors).some(Boolean)}
-          className="bg-pine text-paper absolute top-[247px] left-[1247px] size-[110px] rounded-full text-[28px] font-bold disabled:bg-[#f6ebd5] disabled:text-[#877966]"
+          className="bg-pine text-paper border-ink absolute top-[247px] left-[1247px] size-[110px] rounded-full border-2 text-[28px] font-bold disabled:bg-[#f6ebd5] disabled:text-[#877966]"
         >
           {status === 'approved' ? (
             <img className="stamp" src="/art/stamp.svg" alt="입학 승인" />
@@ -264,7 +269,10 @@ function Stairs({ student, onEnter }: Props & { student: Student }) {
           alt=""
         />
       ))}
-      <p role="status" className="text-paper absolute top-[922px] text-[40px] font-bold">
+      <p
+        role="status"
+        className="font-school absolute top-[922px] text-[40px] font-bold text-[#fffae9]"
+      >
         로딩 중...
       </p>
     </div>
