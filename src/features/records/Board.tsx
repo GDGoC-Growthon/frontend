@@ -90,7 +90,6 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
   }
   return (
     <>
-      {' '}
       <Modal label="게시판" onCancel={close}>
         <div className="card relative h-[940px] w-[1600px] px-[46px] pt-[22px]">
           <header className="mb-8 flex items-center justify-between">
@@ -122,7 +121,10 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                   </Button>
                 ))}
               </header>
-              <div className="h-[680px] [scrollbar-color:#a4ab9d_#f6ebd5] overflow-y-auto py-1">
+              <div
+                key={String(received)}
+                className="challenge-list h-[680px] w-[686px] overflow-y-auto py-1"
+              >
                 {received && !awards.length && (
                   <p className="text-muted mt-28 text-center text-xl">받은 상장이 없어요</p>
                 )}

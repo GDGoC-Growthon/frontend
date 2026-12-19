@@ -29,6 +29,28 @@
     transform: translateX(100%);
   }
 }
+.challenge-list {
+  --thumb: #a4ab9d;
+}
+.board-locked .challenge-list {
+  --thumb: var(--color-line);
+}
+.challenge-list::-webkit-scrollbar {
+  width: 6px;
+}
+.challenge-list::-webkit-scrollbar-track {
+  background: #f6ebd5;
+}
+.challenge-list::-webkit-scrollbar-thumb {
+  background: var(--thumb);
+  border-radius: 3px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .challenge-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) #f6ebd5;
+  }
+}
 .board-locked > section {
   background: #f6ebd5;
   color: #877966;
