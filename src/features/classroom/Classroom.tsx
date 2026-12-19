@@ -3,6 +3,7 @@ import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
 import { alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
 import { challenges, goalLabel, type RecordBook } from '../records/records'
+import { Teacher } from './Teacher'
 import './classroom.css'
 
 type Props = {
@@ -43,43 +44,6 @@ function chalk(s: Session) {
     default:
       return ['수업 끝', '00:00']
   }
-}
-
-function Teacher({ s }: { s: Session }) {
-  const ready = s.phase === 'ready'
-  const leaving = s.phase === 'finished'
-  const soon = s.phase === 'break' && breakLength(s) - s.elapsed <= 30
-  if (ready || leaving || soon)
-    return (
-      <>
-        {(ready || leaving) && (
-          <div key={s.phase} className={ready ? 'entering' : 'leaving'}>
-            {ready && (
-              <img className="door-wide absolute inset-0" src="/art/door-wide.svg" alt="" />
-            )}
-            <img className="door-half absolute inset-0" src="/art/door-half.svg" alt="" />
-            <img className="door-open absolute inset-0" src="/art/door.svg" alt="" />
-            <div className="walking absolute top-[278px] left-[605px] h-[350px] w-[170px]" />
-          </div>
-        )}
-        {(soon || (ready && s.elapsed === 3) || (leaving && s.elapsed === 0)) && (
-          <img
-            src="/art/teacher.svg"
-            alt="선생님"
-            className="absolute top-[290px] left-[1668px] w-[119px]"
-          />
-        )}
-      </>
-    )
-  if (s.phase === 'class')
-    return (
-      <img
-        src="/art/teacher.svg"
-        alt="선생님"
-        className={`absolute top-[290px] left-[628px] w-[119px] ${s.interruption ? '' : 'teaching'}`}
-      />
-    )
-  return null
 }
 
 export function Classroom({ s, book, todayPeriods, open, children }: Props) {
@@ -138,7 +102,9 @@ export function Classroom({ s, book, todayPeriods, open, children }: Props) {
           />
         </>
       )}
-      <Teacher s={s} />
+      {(s.phase === 'ready' || s.phase === 'class' || s.phase === 'finished') && (
+        <Teacher session={s} />
+      )}
       {closing ? (
         <img
           className="absolute top-[311px] left-[858px] w-[228px]"
