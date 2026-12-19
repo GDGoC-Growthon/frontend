@@ -10,6 +10,13 @@ type Props = {
   name: string
 }
 
+function callStudent(name: string) {
+  const last = name.at(-1)
+  if (!last || !/[가-힣]/.test(last)) return name + '!'
+  const hasFinal = (last.charCodeAt(0) - 0xac00) % 28 !== 0
+  return name + (hasFinal ? '아!' : '야!')
+}
+
 const choices = [
   ['meal', '밥 먹으러 가기', '시간 제한 없이 쉬어요', '원할 때 [복귀]를 눌러요', '#ffe8b9'],
   ['sleep', '엎드려 자기', '20분 낮잠', '알람으로 깨워 줘요', '#d4e6e9'],
@@ -59,8 +66,8 @@ export function Choices({ session: s, dispatch, name }: Props) {
                 role="alert"
                 className="card relative mb-[60px] h-[300px] w-[640px] pt-14 text-center"
               >
-                <h2 className="text-[32px] font-bold">
-                  {['일어나~', name + '아!', '마지막이다!'][alarm - 1]}
+                <h2 className="truncate px-4 text-[32px] font-bold">
+                  {['일어나~', callStudent(name), '마지막이다!'][alarm - 1]}
                 </h2>
                 <p className="text-muted mt-5 text-[18px]">알람 {alarm} / 3</p>
                 <Button className="mt-[58px] h-16 w-[230px] text-[22px]" onClick={wake}>
