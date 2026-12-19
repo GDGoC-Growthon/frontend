@@ -42,11 +42,11 @@ export function Timetable({ minutes, session, compact = false }: Props) {
               const rest = i % 2 === 1
               const highlight =
                 past || i < active
-                  ? 'bg-[#f0f0f0]'
+                  ? 'bg-[#f6ebd5]'
                   : i === active
                     ? compact
                       ? 'bg-[#ffe4df]'
-                      : 'bg-ink text-paper'
+                      : 'bg-pine text-paper'
                     : ''
               return (
                 <div
@@ -67,17 +67,22 @@ export function Timetable({ minutes, session, compact = false }: Props) {
                           ? 19
                           : 24,
                   }}
-                  className={`border-line flex items-center justify-between border-b px-4 ${rest ? 'font-medium' : 'font-bold'} ${highlight}`}
+                  className={`border-line relative flex items-center justify-between border-b px-4 ${compact && !rest ? 'font-bold' : 'font-medium'} ${highlight}`}
                 >
+                  {compact && i === active && !past && (
+                    <i className="absolute left-1.5 size-1.5 rounded-full bg-[#cb543f]" />
+                  )}
                   <span>{rest ? '쉬는 시간' : ((i / 2 + 1) * minutes) / 50 + '교시'}</span>
-                  <span>{rest ? minutes / 5 + '분' : '공부 ' + minutes + '분'}</span>
+                  <span className={rest ? 'font-normal' : ''}>
+                    {rest ? minutes / 5 + '분' : '공부 ' + minutes + '분'}
+                  </span>
                 </div>
               )
             })}
           </div>
           <div
             style={{ height: compact ? (short ? 38 : 52) : short ? 84 : 124 }}
-            className={`border-ink grid place-items-center rounded border-2 border-dashed font-bold ${compact ? 'mt-2 text-[16px]' : 'mt-[14px] text-[24px]'} ${session?.optional ? 'bg-ink text-paper' : ''}`}
+            className={`border-ink grid place-items-center rounded border-2 border-dashed font-bold ${compact ? 'mt-2 text-[16px]' : 'mt-[14px] border-[3px] text-[24px]'} ${session?.optional ? 'bg-pine text-paper' : ''}`}
           >
             자율
           </div>
@@ -107,8 +112,8 @@ export function TimetableDialog({
           <Timetable session={s} minutes={s.preset} />
         </section>
         <section className="w-[530px]">
-          <h3 className="mb-4">오늘의 기록</h3>
-          <dl className="space-y-7 rounded-[10px] border-2 px-7 py-6">
+          <h3 className="mb-[17px]">오늘의 기록</h3>
+          <dl className="h-[290px] space-y-[27px] rounded-[10px] border-2 px-7 py-6">
             {Object.entries({
               '오늘 목표': '2교시 (정규)',
               진행: s.completed + ' / ' + target + '교시',
@@ -120,8 +125,8 @@ export function TimetableDialog({
               </div>
             ))}
           </dl>
-          <h3 className="my-5">누적 총 공부 시간</h3>
-          <div className="rounded-[10px] border-2 bg-[#f6ebd5] p-8 text-[34px]">
+          <h3 className="mt-7 mb-[17px]">누적 총 공부 시간</h3>
+          <div className="h-[120px] rounded-[10px] border-2 bg-[#f6ebd5] px-7 pt-[34px] text-[34px]">
             {studyTime(total)}
           </div>
         </section>

@@ -87,7 +87,9 @@ export function Setup({ start }: { start: (minutes: Minutes) => void }) {
               <span className="text-[32px]">
                 {m}분 / {m / 5}분
               </span>
-              <span className="mt-3 block text-[16px] font-medium">
+              <span
+                className={`mt-3 block text-[16px] font-normal ${choice === m ? 'text-paper' : 'text-[#64584d]'}`}
+              >
                 공부 {m}분 · 쉬는 시간 {m / 5}분 · {100 / m}번
               </span>
             </Button>

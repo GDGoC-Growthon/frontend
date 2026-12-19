@@ -98,11 +98,10 @@ export function Classroom({ s, book, prior, open, children }: Props) {
           </p>
         </div>
       )}
-      {s.phase !== 'setup' && (
-        <div className="absolute top-[186px] left-[280px]">
-          <Timetable minutes={s.preset} session={s} compact />
-        </div>
-      )}
+
+      <div className="absolute top-[186px] left-[280px]">
+        <Timetable minutes={s.preset} session={s} compact />
+      </div>
       <p className="absolute top-[190px] right-[586px] max-w-[215px] text-right text-[18px] font-bold text-[#ffcf72]">
         {book.goal ? (
           goalLabel(book.goal)
