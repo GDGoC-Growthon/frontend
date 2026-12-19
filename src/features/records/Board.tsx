@@ -22,10 +22,10 @@ export function Pinned({ book, date }: Props) {
     <aside className="card absolute top-5 right-5 h-[120px] w-[340px] px-4 py-3 text-[15px] font-bold">
       고정한 도전과제
       <p className="mt-1 text-[19px]">{challenges[id][1]}</p>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="text-muted mt-4 flex items-center justify-between gap-2">
         <progress
           aria-label={challenges[id][1]}
-          className="accent-pine h-3 grow"
+          className="accent-pine h-3 w-[201px]"
           max={goal}
           value={value}
         />
@@ -41,8 +41,10 @@ function Rankings({ book, date }: Props) {
   const index = rows.findIndex((row) => row.id === book.id)
   const own = index >= 0 ? rows[index] : undefined
   return (
-    <section className="h-full w-[740px] rounded-[18px] border-[3px] px-[27px] pt-[21px]">
-      <h3 className="mb-[27px] text-2xl font-bold">이달의 공부왕 · {Number(date.slice(5, 7))}월</h3>
+    <section className="h-full w-[740px] rounded-xl border-2 px-7 pt-[22px]">
+      <h3 className="mb-[27px] text-[24px] font-bold">
+        이달의 공부왕 · {Number(date.slice(5, 7))}월
+      </h3>
       {Array.from({ length: 7 }, (_, i) => {
         const row = rows[i]
         return (
@@ -54,9 +56,9 @@ function Rankings({ book, date }: Props) {
             }}
           >
             <span className="w-[50px] text-2xl">{i + 1}</span>
-            <span className="max-w-[135px] truncate">{row?.name ?? '—'}</span>
+            <span className="w-[134px] truncate">{row?.name ?? '—'}</span>
             {row?.title !== undefined && (
-              <span className="text-muted ml-6 text-base">〈{challenges[row.title][1]}〉</span>
+              <span className="text-muted text-[16px]">〈{challenges[row.title][1]}〉</span>
             )}
             <span className="ml-auto text-lg">{row ? studyTime(row.score) : '—'}</span>
           </div>
@@ -102,10 +104,10 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
           </header>
           <div
             inert={locked}
-            className={`flex h-[780px] gap-[30px] ${locked ? 'opacity-60 grayscale' : ''}`}
+            className={`flex h-[780px] gap-[30px] ${locked ? 'board-locked' : ''}`}
           >
             <Rankings book={book} date={date} />
-            <section className="w-[730px] rounded-[18px] border-[3px] px-[27px] pt-[15px]">
+            <section className="w-[730px] rounded-xl border-2 px-7 pt-[15px]">
               <header className="mb-5 flex items-center gap-2.5">
                 <h3 className="mr-auto text-2xl font-bold">도전과제</h3>
                 {['전체', '받은 것'].map((label, i) => (
@@ -113,7 +115,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                     key={label}
                     primary={received === !!i}
                     aria-pressed={received === !!i}
-                    className="h-10 w-[90px] text-[17px]"
+                    className="h-10 w-[90px] rounded-full border-2 text-[17px]"
                     onClick={() => filter(!!i)}
                   >
                     {label}
@@ -141,7 +143,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                           primary={selected}
                           aria-label={title + ' ' + label}
                           aria-pressed={selected}
-                          className="h-11 w-[104px] text-lg"
+                          className="h-11 w-[104px] rounded-full border-2 text-[18px]"
                           onClick={() =>
                             change({ [has ? 'title' : 'pinned']: selected ? undefined : id })
                           }
@@ -176,7 +178,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                 key={shake}
                 className={`bg-pine absolute bottom-3 left-1/2 flex h-[72px] w-[800px] -translate-x-1/2 items-center gap-4 rounded-2xl border-[3px] px-4 text-[19px] ${shake ? 'shake' : ''}`}
               >
-                <img src="/art/bell.svg" width="26" alt="" />
+                <img src="/art/bell.svg" width="26" className="brightness-0 invert" alt="" />
                 <span className="text-paper mr-auto">
                   알림을 켜면 공부왕 랭킹과 도전과제에 참여할 수 있어요
                 </span>
@@ -189,7 +191,11 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
         </div>
         <Pinned book={book} date={date} />
         {toast && (
-          <p role="status" className="card absolute top-6 px-16 py-4 text-2xl font-bold">
+          <p
+            role="status"
+            className="bg-pine text-paper absolute top-[450px] left-[660px] flex h-20 w-[600px] items-center gap-[22px] rounded-full pl-10 text-[26px] font-bold"
+          >
+            <img src="/art/bell.svg" width="28" className="brightness-0 invert" alt="" />
             {toast}
           </p>
         )}

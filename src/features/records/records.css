@@ -39,6 +39,39 @@
     transform: translateX(100%);
   }
 }
+.board-locked > section {
+  background: #f6ebd5;
+  color: #877966;
+}
+.board-locked > section > * {
+  opacity: 0.62;
+}
+.board-locked button {
+  box-shadow: none;
+}
+.shake::before,
+.shake::after {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 60px;
+  opacity: 0;
+  animation: vibrate 0.34s linear;
+}
+.shake::before {
+  left: -60px;
+  background: url(/art/shake-left.svg);
+}
+.shake::after {
+  right: -60px;
+  background: url(/art/shake-right.svg);
+}
+@keyframes vibrate {
+  0%,
+  85% {
+    opacity: 1;
+  }
+}
 .shake {
   animation: shake 0.34s linear;
 }
