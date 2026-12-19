@@ -8,12 +8,12 @@ import './classroom.css'
 type Props = {
   s: Session
   book: RecordBook
-  prior: number
+  todayPeriods: number
   open: (name: 'board' | 'goal' | 'timetable') => void
   children: ReactNode
 }
-function chalk(s: Session, prior: number) {
-  const current = s.optional ? '자율 교시' : prior + s.completed + s.minutes / 50 + '교시'
+function chalk(s: Session) {
+  const current = s.optional ? '자율 교시' : s.completed + s.minutes / 50 + '교시'
   switch (s.phase) {
     case 'setup':
       return
@@ -27,7 +27,7 @@ function chalk(s: Session, prior: number) {
         clock(duration(s) - s.elapsed),
       ]
     case 'finished':
-      return [(s.optional ? '자율 교시' : prior + s.completed + '교시') + ' · 수업 끝', '00:00']
+      return [(s.optional ? '자율 교시' : s.completed + '교시') + ' · 수업 끝', '00:00']
     case 'break':
       return ['쉬는 시간', clock(breakLength(s) - s.elapsed)]
     case 'lunch':
@@ -83,8 +83,8 @@ function Teacher({ s }: { s: Session }) {
   return null
 }
 
-export function Classroom({ s, book, prior, open, children }: Props) {
-  const text = chalk(s, prior)
+export function Classroom({ s, book, todayPeriods, open, children }: Props) {
+  const text = chalk(s)
   const [minutes, seconds] = text?.[1]?.split(':') ?? []
   const free = s.phase === 'break' || s.phase === 'meal'
   const closing = s.phase === 'closing' || s.phase === 'report'
@@ -178,7 +178,7 @@ export function Classroom({ s, book, prior, open, children }: Props) {
       )}
       {s.phase === 'closing' && (
         <p className="card absolute top-[280px] left-[1060px] px-12 py-8 text-4xl font-bold">
-          오늘 {s.completed + prior}교시나 했네!
+          오늘 {todayPeriods}교시나 했네!
         </p>
       )}
       {s.phase === 'nap' && !alarmNumber(s) && <div className="sr-only">20분 낮잠</div>}

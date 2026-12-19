@@ -35,7 +35,6 @@ export function School({ student, exit }: { student: Student; exit: () => void }
       : undefined
   const { book, date, change } = useRecordBook(initial, s, alerts)
   const day = book.days[date]
-  const prior = day.periods - s.completed
   const refresh = useEffectEvent(() => {
     const enabled = notificationsEnabled()
     if (enabled && !alerts && modal === 'board') announce(alertMessage)
@@ -79,7 +78,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
     setComputer(!computer)
   }
   return (
-    <Classroom s={s} prior={prior} book={book} open={open}>
+    <Classroom s={s} todayPeriods={day.periods} book={book} open={open}>
       {s.phase === 'setup' && (
         <Setup
           start={(minutes) => {

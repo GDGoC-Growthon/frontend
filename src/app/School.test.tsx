@@ -226,3 +226,17 @@ it('세 번째 알람을 놓치면 낮잠을 종료하고 기록의 상장을 �
   click('이전 상장')
   expect(screen.getByText('노력상')).toBeDefined()
 })
+
+it('재등교 시 현재 시간표는 첫 교시로 시작하고 오늘 공부 시간은 유지한다', () => {
+  begin()
+  advance(3009)
+  cleanup()
+  begin()
+  advance(5)
+  expect(screen.getByText('1교시 · 공부 중')).toBeDefined()
+  advance(3004)
+  click('시간표')
+  const timetable = within(screen.getByRole('dialog', { name: '시간표' }))
+  expect(timetable.getByText('1 / 2교시')).toBeDefined()
+  expect(timetable.getAllByText('1시간 40분')).toHaveLength(2)
+})
