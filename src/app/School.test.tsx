@@ -87,3 +87,50 @@ it('자정 전후로 공부 시간을 나눠 기록한다', () => {
   expect(days['2026-12-19'].seconds).toBe(9)
   expect(days['2026-12-20'].seconds).toBe(11)
 })
+
+it('필기 모드에서 10초를 넘겨 이탈하면 첫 경고 후 두 번째에 깜지를 요구한다', () => {
+  begin()
+  advance(5)
+  function leaveFor(seconds: number) {
+    vi.mocked(document.hasFocus).mockReturnValue(false)
+    fireEvent.blur(window)
+    advance(seconds)
+    vi.mocked(document.hasFocus).mockReturnValue(true)
+    fireEvent.focus(window)
+  }
+  leaveFor(10)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  leaveFor(11)
+  advance(2)
+  expect(screen.getByText('경고')).toBeDefined()
+  advance(3)
+  leaveFor(11)
+  advance(2)
+  const input = screen.getByLabelText('흐린 문장을 똑같이 따라 쓰세요')
+  fireEvent.change(input, { target: { value: '틀린 문장' } })
+  expect(screen.getByText('깜지 완료').hasAttribute('disabled')).toBe(true)
+  fireEvent.change(input, { target: { value: '공부 중 딴짓을 하지 않겠습니다' } })
+  click('깜지 완료')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () => {
+  const close = vi.fn()
+  class MockNotification {
+    static permission = 'granted'
+    close = close
+  }
+  vi.stubGlobal('Notification', MockNotification)
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  begin()
+  advance(5)
+  click('컴퓨터 공부 모드로 전환')
+  vi.mocked(document.hasFocus).mockReturnValue(false)
+  fireEvent.blur(window)
+  advance(30)
+  advance(29)
+  expect(close).not.toHaveBeenCalled()
+  advance(1)
+  expect(close).toHaveBeenCalledOnce()
+  expect(screen.getByText('경고')).toBeDefined()
+})
