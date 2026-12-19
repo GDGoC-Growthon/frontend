@@ -33,8 +33,18 @@
   background: #f6ebd5;
   color: #877966;
 }
-.board-locked > section > * {
-  opacity: 0.62;
+.board-locked > section,
+.board-locked article > div,
+.board-locked section > div,
+.board-locked button {
+  border-color: var(--color-ink);
+}
+.board-locked section > div,
+.board-locked button {
+  color: #877966;
+}
+.board-locked button[aria-pressed='true'] {
+  background: #ffdc80;
 }
 .board-locked button {
   box-shadow: none;

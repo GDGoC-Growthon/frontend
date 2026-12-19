@@ -50,7 +50,7 @@ function Rankings({ book, date }: Props) {
         return (
           <div
             key={i}
-            className="mb-3 flex h-[66px] items-center rounded-[10px] border-2 px-5 text-[19px] font-bold"
+            className="mb-3 flex h-[66px] items-center rounded-lg border-2 px-5 text-[19px] font-bold"
             style={{
               background: ['#ffdc80', '#d7dfe6', '#e8b188'][i] ?? (i % 2 ? '#f6ebd5' : '#fffbf0'),
             }}
@@ -115,7 +115,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                     key={label}
                     primary={received === !!i}
                     aria-pressed={received === !!i}
-                    className="h-10 w-[90px] rounded-full border-2 text-[17px]"
+                    className="h-10 w-[90px] text-[17px]"
                     onClick={() => filter(!!i)}
                   >
                     {label}
@@ -176,9 +176,9 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
               </button>
               <div
                 key={shake}
-                className={`bg-pine absolute bottom-3 left-1/2 flex h-[72px] w-[800px] -translate-x-1/2 items-center gap-4 rounded-2xl border-[3px] px-4 text-[19px] ${shake ? 'shake' : ''}`}
+                className={`bg-pine absolute bottom-3 left-1/2 flex h-[72px] w-[800px] -translate-x-1/2 items-center gap-4 rounded-2xl border-[3px] px-4 text-[19px] font-medium ${shake ? 'shake' : ''}`}
               >
-                <img src="/art/bell.svg" width="26" className="brightness-0 invert" alt="" />
+                <img src="/art/bell-light.svg" width="26" alt="" />
                 <span className="text-paper mr-auto">
                   알림을 켜면 공부왕 랭킹과 도전과제에 참여할 수 있어요
                 </span>
@@ -195,7 +195,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
             role="status"
             className="bg-pine text-paper absolute top-[450px] left-[660px] flex h-20 w-[600px] items-center gap-[22px] rounded-full pl-10 text-[26px] font-bold"
           >
-            <img src="/art/bell.svg" width="28" className="brightness-0 invert" alt="" />
+            <img src="/art/bell-light.svg" width="28" alt="" />
             {toast}
           </p>
         )}

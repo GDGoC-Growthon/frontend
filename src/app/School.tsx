@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Student } from '../features/admission/accounts'
 import { Classroom } from '../features/classroom/Classroom'
 import { Controls } from '../features/classroom/Controls'
@@ -15,6 +15,7 @@ import { notificationsEnabled } from '../features/session/notifications'
 import { enableSound } from '../features/session/sound'
 import { useSession } from '../features/session/useSession'
 
+const alertMessage = '알림이 켜졌어요'
 type Dialog = 'board' | 'goal' | 'timetable' | 'quit'
 export function School({ student, exit }: { student: Student; exit: () => void }) {
   const [initial] = useState(() => load(student))
@@ -35,8 +36,13 @@ export function School({ student, exit }: { student: Student; exit: () => void }
   const { book, date, change } = useRecordBook(initial, s, alerts)
   const day = book.days[date]
   const prior = day.periods - s.completed
+  const refresh = useEffectEvent(() => {
+    const enabled = notificationsEnabled()
+    if (enabled && !alerts && modal === 'board') announce(alertMessage)
+    setAlerts(enabled)
+  })
   useEffect(() => {
-    const refresh = () => setAlerts(notificationsEnabled())
+    const onPermissionChange = () => refresh()
     let status: PermissionStatus | undefined
     let disposed = false
     navigator.permissions
@@ -44,16 +50,16 @@ export function School({ student, exit }: { student: Student; exit: () => void }
       .then((result) => {
         if (disposed) return
         status = result
-        status.addEventListener('change', refresh)
+        status.addEventListener('change', onPermissionChange)
       })
       .catch(() => {
         /* Some browsers only support a focus check. */
       })
-    window.addEventListener('focus', refresh)
+    window.addEventListener('focus', onPermissionChange)
     return () => {
       disposed = true
-      status?.removeEventListener('change', refresh)
-      window.removeEventListener('focus', refresh)
+      status?.removeEventListener('change', onPermissionChange)
+      window.removeEventListener('focus', onPermissionChange)
       clearTimeout(toastTimer.current)
     }
   }, [])
@@ -95,7 +101,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
-      {toast && s.phase === 'class' && !modal && (
+      {toast && toast !== alertMessage && s.phase === 'class' && !modal && (
         <p
           role="status"
           className={`absolute inset-x-[680px] top-6 grid h-[70px] place-items-center rounded-full bg-[#ffd36b] text-[24px] font-bold ${computer ? 'border-4 text-[#35261e]' : 'text-paper'}`}
@@ -127,14 +133,14 @@ export function School({ student, exit }: { student: Student; exit: () => void }
       )}
       {modal === 'board' && (
         <Board
-          toast={toast === '알림이 켜졌어요' ? toast : ''}
+          toast={toast === alertMessage ? toast : ''}
           book={book}
           date={date}
           close={cancel}
           change={change}
           enable={() => {
             setAlerts(true)
-            announce('알림이 켜졌어요')
+            announce(alertMessage)
           }}
         />
       )}
