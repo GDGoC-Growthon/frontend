@@ -5,7 +5,8 @@ import { Controls } from '../features/classroom/Controls'
 import { Board, Pinned } from '../features/records/Board'
 import { GoalForm } from '../features/records/GoalForm'
 import { Report } from '../features/records/Report'
-import { dateKey, load, save, total, updateBook } from '../features/records/records'
+import { load, total } from '../features/records/records'
+import { useRecordBook } from '../features/records/useRecordBook'
 import { Setup } from '../features/schedule/Setup'
 import { TimetableDialog } from '../features/schedule/Timetable'
 import { Attendance } from '../features/session/Attendance'
@@ -16,21 +17,24 @@ import { useSession } from '../features/session/useSession'
 
 type Dialog = 'board' | 'goal' | 'timetable' | 'quit'
 export function School({ student, exit }: { student: Student; exit: () => void }) {
-  const [date] = useState(() => dateKey())
-  const [base, setBase] = useState(() => load(student))
+  const [initial] = useState(() => load(student))
   const [computer, setComputer] = useState(false)
   const [alerts, setAlerts] = useState(notificationsEnabled)
   const [toast, setToast] = useState('')
   const toastTimer = useRef<number>(0)
-  const { session: s, dispatch } = useSession(student.name, computer, base.streak)
-  const [overlay, setOverlay] = useState<{ dialog: Dialog; phase: typeof s.phase }>()
-  const modal = overlay?.phase === s.phase && !s.interruption ? overlay.dialog : undefined
-  const book = updateBook(base, s, date, alerts)
+  const { session: s, dispatch } = useSession(student.name, computer, initial.streak)
+  const [overlay, setOverlay] = useState<{
+    dialog: Dialog
+    phase: typeof s.phase
+    period: number
+  }>()
+  const modal =
+    overlay?.phase === s.phase && overlay.period === s.completed && !s.interruption
+      ? overlay.dialog
+      : undefined
+  const { book, date, change } = useRecordBook(initial, s, alerts)
   const day = book.days[date]
-  const prior = base.days[date]?.periods ?? 0
-  useEffect(() => {
-    save(book)
-  }, [book])
+  const prior = day.periods - s.completed
   useEffect(() => {
     const refresh = () => setAlerts(notificationsEnabled())
     window.addEventListener('focus', refresh)
@@ -40,7 +44,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
     }
   }, [])
   function open(dialog: Dialog) {
-    setOverlay({ dialog, phase: s.phase })
+    setOverlay({ dialog, phase: s.phase, period: s.completed })
   }
   function cancel() {
     setOverlay(undefined)
@@ -77,7 +81,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
-      {toast && (
+      {toast && modal !== 'board' && (
         <p
           role="status"
           className="card absolute inset-x-[680px] top-6 grid h-[70px] place-items-center text-2xl font-bold"
@@ -99,7 +103,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           goal={book.goal}
           cancel={cancel}
           save={(goal) => {
-            setBase({ ...base, goal })
+            change({ goal })
             cancel()
           }}
         />
@@ -109,10 +113,11 @@ export function School({ student, exit }: { student: Student; exit: () => void }
       )}
       {modal === 'board' && (
         <Board
+          toast={toast}
           book={book}
           date={date}
           close={cancel}
-          change={(patch) => setBase({ ...base, ...patch })}
+          change={change}
           enable={() => {
             setAlerts(true)
             announce('알림 켜짐')

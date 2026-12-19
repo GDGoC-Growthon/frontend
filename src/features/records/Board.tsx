@@ -11,6 +11,7 @@ type Props = { book: RecordBook; date: string }
 type BoardProps = Props & {
   close: () => void
   change: (patch: Partial<Pick<RecordBook, 'title' | 'pinned'>>) => void
+  toast: string
   enable: () => void
 }
 export function Pinned({ book, date }: Props) {
@@ -73,7 +74,7 @@ function Rankings({ book, date }: Props) {
   )
 }
 
-export function Board({ book, date, close, change, enable }: BoardProps) {
+export function Board({ book, date, close, change, enable, toast }: BoardProps) {
   const [received, filter] = useState(false)
   const [blocked, setBlocked] = useState(false)
   const [shake, setShake] = useState(0)
@@ -185,6 +186,11 @@ export function Board({ book, date, close, change, enable }: BoardProps) {
         )}
       </div>
       <Pinned book={book} date={date} />
+      {toast && (
+        <p role="status" className="card absolute top-6 px-16 py-4 text-2xl font-bold">
+          {toast}
+        </p>
+      )}
       {blocked && locked && (
         <NotificationGuide blocked close={() => setBlocked(false)} allow={() => void ask()} />
       )}

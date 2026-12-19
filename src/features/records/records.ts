@@ -94,7 +94,7 @@ export function earned(book: RecordBook, today: string) {
 }
 export function updateBook(
   base: RecordBook,
-  session: Session,
+  session: Pick<Session, 'studied' | 'completed' | 'cleanStreak'>,
   today: string,
   participates: boolean,
 ) {
@@ -111,11 +111,14 @@ export function updateBook(
     streak: session.cleanStreak,
   }
   if (participates) {
+    // A monthly rank is counted only once the first class has finished.
     const existing = earned(book, today)
-    const first = ranking(book, today)[0]?.id === book.id
+    const first = day.periods > 0 && ranking(book, today)[0]?.id === book.id
     progress(book, today, first).forEach(([value, goal], i) => {
       if (value >= goal && !existing.includes(i)) day.awards.push(i)
     })
   }
+  if (book.pinned !== undefined && earned(book, today).includes(book.pinned))
+    book.pinned = undefined
   return book
 }

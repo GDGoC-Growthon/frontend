@@ -108,7 +108,7 @@ function advance(s: Session, seconds: number): Session {
         {
           ...updated,
           completed: s.completed + s.minutes / 50,
-          cleanStreak: s.warnedThisClass ? 0 : s.cleanStreak + 1,
+          cleanStreak: s.warnedThisClass ? 0 : s.cleanStreak + s.minutes / 50,
         },
         'finished',
       )
