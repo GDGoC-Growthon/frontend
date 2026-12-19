@@ -130,7 +130,7 @@ export function Report({ early, day, name, date, exit }: Props) {
         <Button
           primary
           onClick={exit}
-          className={`absolute left-1/2 h-[70px] -translate-x-1/2 ${early ? 'bottom-9 w-[300px] text-[24px]' : 'bottom-14 h-[72px] w-[556px] text-[28px]'}`}
+          className={`absolute inset-x-0 mx-auto h-[70px] ${early ? 'bottom-9 w-[300px] text-[24px]' : 'bottom-14 h-[72px] w-[556px] text-[28px]'}`}
         >
           {early ? '닫기' : '하교'}
         </Button>

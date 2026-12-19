@@ -180,7 +180,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
               </button>
               <div
                 key={shake}
-                className={`bg-pine absolute bottom-3 left-1/2 flex h-[72px] w-[800px] -translate-x-1/2 items-center gap-4 rounded-2xl border-[3px] px-4 text-[19px] font-medium ${shake ? 'shake' : ''}`}
+                className={`bg-pine absolute inset-x-0 bottom-3 mx-auto flex h-[72px] w-[800px] items-center gap-4 rounded-2xl border-[3px] px-4 text-[19px] font-medium ${shake ? 'shake' : ''}`}
               >
                 <img src="/art/bell-light.svg" width="26" alt="" />
                 <span className="text-paper mr-auto">
