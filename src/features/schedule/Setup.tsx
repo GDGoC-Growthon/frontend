@@ -1,21 +1,24 @@
 import { notificationsEnabled, requestAlerts } from '../session/notifications'
 import { useState } from 'react'
 import { Actions, Button } from '../../shared/Button'
-import { Panel } from '../../shared/Modal'
+import { Modal, Panel } from '../../shared/Modal'
 import { Timetable } from './Timetable'
 import type { Minutes } from '../session/session'
 
 export function NotificationGuide({
+  overBoard,
   blocked,
   close,
   allow,
 }: {
+  overBoard?: boolean
   blocked: boolean
   close: () => void
   allow: () => void
 }) {
   return (
     <Panel
+      tone={overBoard ? 'clear' : undefined}
       label={blocked ? '알림이 차단되어 있어요' : '알림 설정'}
       onCancel={close}
       width={blocked ? 1000 : 820}
@@ -25,10 +28,15 @@ export function NotificationGuide({
         {blocked ? (
           <>
             <h3 className="mt-14 text-[26px] font-bold">알림이 차단되어 있어요</h3>
-            <p className="mt-7 text-[22px]">
-              {'Notification' in window
-                ? '크롬 주소창 왼쪽 사이트 정보 아이콘 > 알림 > 허용으로 바꿔 주세요'
-                : '이 브라우저에서는 알림을 지원하지 않아요.'}
+            <p className="mt-6 flex items-center justify-center gap-2 text-[26px]">
+              {'Notification' in window ? (
+                <>
+                  크롬 주소창 왼쪽 <img width="40" src="/art/site-settings.svg" alt="사이트 정보" />{' '}
+                  아이콘 &gt; 알림 &gt; 허용으로 바꿔 주세요
+                </>
+              ) : (
+                '이 브라우저에서는 알림을 지원하지 않아요.'
+              )}
             </p>
           </>
         ) : (
@@ -44,6 +52,7 @@ export function NotificationGuide({
         )}
       </div>
       <Actions
+        wide={blocked}
         cancel={blocked ? '다음에 할게요' : '괜찮아요'}
         confirm={blocked ? '켰어요' : '켤게요'}
         onCancel={close}
@@ -55,7 +64,7 @@ export function NotificationGuide({
 
 export function Setup({ start }: { start: (minutes: Minutes) => void }) {
   const [choice, select] = useState<Minutes>()
-  const [prompt, setPrompt] = useState<'ask' | 'blocked'>()
+  const [prompt, setPrompt] = useState<'ask' | 'blocked' | 'requesting'>()
   function begin() {
     if (choice) start(choice)
   }
@@ -64,9 +73,11 @@ export function Setup({ start }: { start: (minutes: Minutes) => void }) {
       setPrompt('blocked')
       return
     }
+    setPrompt('requesting')
     await requestAlerts()
     begin()
   }
+  if (prompt === 'requesting') return <Modal label="알림 권한 요청 중">{null}</Modal>
   if (prompt)
     return (
       <NotificationGuide blocked={prompt === 'blocked'} close={begin} allow={() => void allow()} />

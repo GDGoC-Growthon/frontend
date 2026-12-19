@@ -37,8 +37,22 @@ export function School({ student, exit }: { student: Student; exit: () => void }
   const prior = day.periods - s.completed
   useEffect(() => {
     const refresh = () => setAlerts(notificationsEnabled())
+    let status: PermissionStatus | undefined
+    let disposed = false
+    navigator.permissions
+      ?.query({ name: 'notifications' })
+      .then((result) => {
+        if (disposed) return
+        status = result
+        status.addEventListener('change', refresh)
+      })
+      .catch(() => {
+        /* Some browsers only support a focus check. */
+      })
     window.addEventListener('focus', refresh)
     return () => {
+      disposed = true
+      status?.removeEventListener('change', refresh)
       window.removeEventListener('focus', refresh)
       clearTimeout(toastTimer.current)
     }
@@ -120,7 +134,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           change={change}
           enable={() => {
             setAlerts(true)
-            announce('알림 켜짐')
+            announce('알림이 켜졌어요')
           }}
         />
       )}

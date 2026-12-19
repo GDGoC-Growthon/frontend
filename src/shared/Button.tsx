@@ -12,15 +12,25 @@ export function Button({ primary = false, type = 'button', className = '', ...pr
 }
 
 interface ActionsProps {
+  wide?: boolean
   cancel?: string
   confirm: string
   disabled?: boolean
   onCancel: () => void
   onConfirm?: () => void
 }
-export function Actions({ cancel = '취소', confirm, disabled, onCancel, onConfirm }: ActionsProps) {
+export function Actions({
+  wide,
+  cancel = '취소',
+  confirm,
+  disabled,
+  onCancel,
+  onConfirm,
+}: ActionsProps) {
   return (
-    <div className="absolute inset-x-0 bottom-[28px] flex justify-center gap-10 text-[22px]">
+    <div
+      className={`absolute inset-x-0 flex justify-center gap-10 text-[22px] ${wide ? 'bottom-9 [&>button]:min-w-[260px]' : 'bottom-7'}`}
+    >
       <Button className="h-16 min-w-[230px] px-6" onClick={onCancel}>
         {cancel}
       </Button>
