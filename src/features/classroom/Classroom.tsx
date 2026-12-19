@@ -54,6 +54,9 @@ function Teacher({ s }: { s: Session }) {
       <>
         {(ready || leaving) && (
           <div key={s.phase} className={ready ? 'entering' : 'leaving'}>
+            {ready && (
+              <img className="door-wide absolute inset-0" src="/art/door-wide.svg" alt="" />
+            )}
             <img className="door-half absolute inset-0" src="/art/door-half.svg" alt="" />
             <img className="door-open absolute inset-0" src="/art/door.svg" alt="" />
             <div className="walking absolute top-[278px] left-[605px] h-[350px] w-[170px]" />
@@ -89,8 +92,14 @@ export function Classroom({ s, book, prior, open, children }: Props) {
       {text && (
         <div className="text-paper absolute top-[187px] left-[555px] w-[810px] text-center font-bold">
           <p className="text-[34px]">{text[0]}</p>
-          <p role="timer" className="mt-[3px] text-[144px] tabular-nums">
-            {text[1]}
+          <p role="timer" className="-mt-[2px] text-[144px] tabular-nums">
+            {text[1] && (
+              <>
+                {text[1].split(':')[0]}
+                <span className="time-divider">:</span>
+                {text[1].split(':')[1]}
+              </>
+            )}
           </p>
         </div>
       )}

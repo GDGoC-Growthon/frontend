@@ -243,7 +243,11 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
           className="bg-pine text-paper border-ink absolute top-[247px] left-[1247px] size-[110px] rounded-full border-2 text-[28px] font-bold disabled:bg-[#f6ebd5] disabled:text-[#877966]"
         >
           {status === 'approved' ? (
-            <img className="stamp" src="/art/stamp.svg" alt="입학 승인" />
+            <img
+              className="stamp absolute -inset-0.5 w-[110px] max-w-none"
+              src="/art/stamp.svg"
+              alt="입학 승인"
+            />
           ) : (
             '제출'
           )}
@@ -262,7 +266,7 @@ function Stairs({ student, onEnter }: Props & { student: Student }) {
     <div className="grid size-full place-items-center bg-black">
       {Array.from({ length: 8 }, (_, i) => (
         <img
-          className="stair absolute h-full"
+          className="stair absolute inset-0 size-full"
           key={i}
           style={{ animationDelay: i * 150 + 'ms' }}
           src={`/art/stairs-${i}.svg`}

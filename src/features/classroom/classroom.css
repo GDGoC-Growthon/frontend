@@ -20,6 +20,26 @@
 .leaving {
   --duration: 2s;
 }
+.time-divider {
+  display: inline-block;
+  width: 46.8px;
+  color: transparent;
+  background:
+    radial-gradient(circle at center 44%, var(--color-paper) 13px, transparent 14px),
+    radial-gradient(circle at center 76%, var(--color-paper) 13px, transparent 14px);
+}
+.door-wide {
+  --motion: wide-door;
+}
+@keyframes wide-door {
+  13% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0;
+  }
+}
+.door-wide,
 .door-open,
 .door-half,
 .walking {
