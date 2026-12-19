@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import { Button } from '../../shared/Button'
+import { Modal, Panel } from '../../shared/Modal'
+import { clock, type Session } from './session'
+
+const phrase = '공부 중 딴짓을 하지 않겠습니다'
+function CopyExercise({ resume }: { resume: () => void }) {
+  const [value, setValue] = useState('')
+  return (
+    <Panel label="벌칙 · 깜지" width={1100} height={560}>
+      <form
+        className="px-[46px] pt-[34px]"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (value === phrase) resume()
+        }}
+      >
+        <label htmlFor="penalty" className="text-muted text-xl">
+          흐린 문장을 똑같이 따라 쓰세요
+        </label>
+        <p className="mt-[26px] flex h-[90px] items-center rounded-lg border-2 px-7 text-[28px] text-[#877966]">
+          {phrase}
+        </p>
+        <div className="relative mt-[26px] h-[90px] rounded-lg border-2 text-[28px]">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 flex items-center px-7 whitespace-pre"
+          >
+            {value.split('').map((letter, i) => (
+              <span key={i} className={letter === phrase[i] ? '' : 'text-alert underline'}>
+                {letter}
+              </span>
+            ))}
+          </div>
+          <input
+            id="penalty"
+            className="caret-ink relative size-full px-7 text-transparent"
+            maxLength={phrase.length + 10}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onPaste={(e) => e.preventDefault()}
+            autoComplete="off"
+          />
+        </div>
+        <Button
+          primary
+          type="submit"
+          className="mx-auto mt-[112px] block h-[70px] w-[320px] text-2xl"
+          disabled={value !== phrase}
+        >
+          깜지 완료
+        </Button>
+      </form>
+    </Panel>
+  )
+}
+
+export function Attendance({
+  session: s,
+  name,
+  resume,
+}: {
+  session: Session
+  name: string
+  resume: () => void
+}) {
+  switch (s.interruption) {
+    case 'copy':
+      return <CopyExercise resume={resume} />
+    case 'away':
+      return (
+        <Modal label="자리 비움">
+          <section className="card mb-20 h-[400px] w-[600px] pt-9 text-center">
+            <h2 className="text-[40px] font-bold">자리 비움</h2>
+            <p className="text-muted mt-5 text-xl">남은 시간</p>
+            <p className="text-[72px] font-bold tabular-nums">{clock(300 - s.pausedFor)}</p>
+            <p className="text-muted mt-6 text-lg">시간 멈춤 · 검사 면제</p>
+            <Button primary className="mt-7 h-[70px] w-[300px] text-2xl" onClick={resume}>
+              돌아왔어요
+            </Button>
+          </section>
+        </Modal>
+      )
+    case 'late':
+      return (
+        <Modal label="자리 비움 5분 초과">
+          <div className="card w-[500px] p-14 text-center text-xl">
+            <p className="text-alert mb-6 text-[48px] font-bold">경고 +1</p>자리 비움 5분 초과
+          </div>
+        </Modal>
+      )
+    case 'caught':
+    case 'warning':
+    case 'rollCall': {
+      const roll = s.interruption === 'rollCall'
+      const caught = s.interruption === 'caught'
+      return (
+        <Modal label="출석 확인" tone={caught ? 'clear' : undefined}>
+          <div
+            className="absolute top-[373px] left-[745px] grid h-[126px] place-items-center pt-4 text-[36px] font-bold"
+            style={{ width: roll ? 760 : 410 }}
+          >
+            <img className="absolute size-full" alt="" src="/art/speech.svg" />
+            <p className="relative">
+              “
+              {roll
+                ? name + ', 너 딴짓 하는거 아니지?'
+                : caught
+                  ? '어디 갔다 왔어?'
+                  : '알림 못 봤어?'}
+              ”
+            </p>
+          </div>
+          {roll ? (
+            <Button
+              primary
+              onClick={resume}
+              className="absolute top-[600px] h-[70px] w-[260px] text-2xl"
+            >
+              네!
+            </Button>
+          ) : (
+            !caught && (
+              <div className="card absolute top-[599px] grid h-[70px] w-[260px] place-items-center bg-[#f7afac] text-[30px] font-bold">
+                경고
+              </div>
+            )
+          )}
+        </Modal>
+      )
+    }
+    default:
+      return null
+  }
+}
