@@ -16,6 +16,13 @@ export function Timetable({ minutes, session, compact = false }: Props) {
     ? (session.completed * count) / 2 - (session.phase === 'break' ? 1 : 0)
     : -1
   const past = session?.optional || session?.completed === 2
+  const [studySize, restSize] = compact
+    ? short
+      ? [12, 12]
+      : [16, 13.4]
+    : short
+      ? [18, 15]
+      : [24, 19]
   const rowHeight = compact ? (short ? 20 : 36) : short ? 38 : 66
   return (
     <div
@@ -26,7 +33,7 @@ export function Timetable({ minutes, session, compact = false }: Props) {
       }
     >
       <div
-        className={`border-line relative grid place-items-center border-b-2 font-bold ${compact ? 'h-[34px] border-[#312824] text-[22px]' : 'h-[60px] text-[28px]'}`}
+        className={`relative grid place-items-center border-b-2 font-bold ${compact ? 'h-[34px] border-[#312824] text-[22px]' : 'border-line h-[60px] text-[28px]'}`}
       >
         {compact && (
           <>
@@ -54,19 +61,7 @@ export function Timetable({ minutes, session, compact = false }: Props) {
                   key={i}
                   style={{
                     height: rowHeight,
-                    fontSize: compact
-                      ? short
-                        ? 12
-                        : rest
-                          ? 13
-                          : 16
-                      : short
-                        ? rest
-                          ? 15
-                          : 18
-                        : rest
-                          ? 19
-                          : 24,
+                    fontSize: rest ? restSize : studySize,
                   }}
                   className={`border-line relative flex items-center justify-between border-b ${compact ? 'pr-3 pl-[21px]' : 'px-4'} ${compact && !rest ? 'font-bold' : 'font-medium'} ${highlight}`}
                 >

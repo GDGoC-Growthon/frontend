@@ -85,6 +85,7 @@ function Teacher({ s }: { s: Session }) {
 
 export function Classroom({ s, book, prior, open, children }: Props) {
   const text = chalk(s, prior)
+  const [minutes, seconds] = text?.[1]?.split(':') ?? []
   const free = s.phase === 'break' || s.phase === 'meal'
   const closing = s.phase === 'closing' || s.phase === 'report'
   return (
@@ -96,9 +97,9 @@ export function Classroom({ s, book, prior, open, children }: Props) {
           <p role="timer" className="-mt-[2px] text-[144px] tabular-nums">
             {text[1] && (
               <>
-                {text[1].split(':')[0]}
+                {minutes}
                 <span className="time-divider">:</span>
-                {text[1].split(':')[1]}
+                {seconds}
               </>
             )}
           </p>
