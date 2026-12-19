@@ -4,7 +4,7 @@ type ModalProps = {
   label: string
   children: ReactNode
   onCancel?: () => void
-  tone?: 'night' | 'clear'
+  tone?: 'night' | 'clear' | ''
 }
 
 export function Modal({ label, children, onCancel, tone = '' }: ModalProps) {
