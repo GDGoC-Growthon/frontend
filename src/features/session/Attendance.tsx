@@ -84,8 +84,9 @@ export function Attendance({
     case 'late':
       return (
         <Modal label="자리 비움 5분 초과">
-          <div className="card w-[500px] p-14 text-center text-xl">
-            <p className="text-alert mb-6 text-[48px] font-bold">경고 +1</p>자리 비움 5분 초과
+          <div className="card mb-20 h-[200px] w-[500px] pt-[46px] text-center text-[20px]">
+            <p className="mb-[22px] text-[48px] font-bold text-[#cb543f]">경고 +1</p>자리 비움 5분
+            초과
           </div>
         </Modal>
       )
@@ -97,31 +98,41 @@ export function Attendance({
       return (
         <Modal label="출석 확인" tone={caught ? 'clear' : undefined}>
           <div
-            className="absolute top-[373px] left-[745px] grid h-[126px] place-items-center pt-4 text-[36px] font-bold"
-            style={{ width: roll ? 760 : 410 }}
+            className="absolute top-[373px] left-[745px] grid place-items-center text-[36px] font-bold"
+            style={{
+              width: roll ? 610 : caught ? 411 : 396,
+              height: roll ? 152 : caught ? 126 : 123,
+            }}
           >
-            <img className="absolute size-full" alt="" src="/art/speech.svg" />
-            <p className="relative">
-              “
+            <img
+              className="absolute size-full"
+              alt=""
+              src={roll ? '/art/roll-call.svg' : caught ? '/art/caught.svg' : '/art/speech.svg'}
+            />
+            <p
+              className="relative pt-3 pl-7 text-center"
+              style={{ fontSize: roll ? Math.min(36, 520 / (name.length + 12)) : 36 }}
+            >
+              &quot;
               {roll
                 ? name + ', 너 딴짓 하는거 아니지?'
                 : caught
                   ? '어디 갔다 왔어?'
                   : '알림 못 봤어?'}
-              ”
+              &quot;
             </p>
           </div>
           {roll ? (
             <Button
               primary
               onClick={resume}
-              className="absolute top-[600px] h-[70px] w-[260px] text-2xl"
+              className="absolute top-[620px] h-[80px] w-[300px] text-[30px]"
             >
               네!
             </Button>
           ) : (
             !caught && (
-              <div className="card absolute top-[599px] grid h-[70px] w-[260px] place-items-center bg-[#f7afac] text-[30px] font-bold">
+              <div className="text-paper absolute top-[599px] grid h-[70px] w-[260px] place-items-center rounded-full bg-[#cb543f] text-[28px] font-bold">
                 경고
               </div>
             )
