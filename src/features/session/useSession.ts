@@ -38,11 +38,14 @@ export function useSession(name: string, computer: boolean, streak: number) {
       { length: length / 1500 },
       (_, i) => i * 1500 + 30 + Math.floor(Math.random() * 1400),
     )
+  }, [studying, length])
+  useEffect(() => {
+    if (!checking) return
     return () => {
       pending.current?.message.close()
       pending.current = null
     }
-  }, [studying, length])
+  }, [checking])
 
   useEffect(() => {
     if (!checking) return
@@ -73,7 +76,9 @@ export function useSession(name: string, computer: boolean, streak: number) {
       pending.current.message.close()
       pending.current = null
       dispatch({ type: 'missed' })
+      return
     }
+    if (session.elapsed + seconds >= length) return
     if (!checks.current.length || checks.current[0] > session.elapsed + seconds) return
     checks.current.shift()
     if (!computer || outside.current === null || pending.current) return
@@ -86,7 +91,7 @@ export function useSession(name: string, computer: boolean, streak: number) {
         pending.current = { message, deadline: now + 30000 }
         message.onclick = () => {
           if (pending.current?.message !== message) return
-          if (Date.now() > pending.current.deadline) dispatch({ type: 'missed' })
+          if (Date.now() >= pending.current.deadline) dispatch({ type: 'missed' })
           pending.current = null
           window.focus()
           message.close()
@@ -105,8 +110,9 @@ export function useSession(name: string, computer: boolean, streak: number) {
       const seconds = Math.floor((now - previous) / 1000)
       if (seconds < 1) return
       previous += seconds * 1000
-      inspect(now, seconds)
+      // The interval preceding an attendance prompt still belongs to the class.
       dispatch({ type: 'tick', seconds })
+      inspect(now, seconds)
     }
     const timer = setInterval(update, 250)
     document.addEventListener('visibilitychange', update)
