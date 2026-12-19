@@ -29,13 +29,21 @@ export function Modal({ label, children, onCancel, tone = '' }: ModalProps) {
   )
 }
 
-type PanelProps = ModalProps & { width: number; height: number; large?: boolean }
-export function Panel({ width, height, large, children, ...props }: PanelProps) {
+type PanelProps = ModalProps & {
+  width: number
+  height: number
+  large?: boolean
+  allowOverflow?: boolean
+}
+export function Panel({ width, height, large, allowOverflow, children, ...props }: PanelProps) {
   return (
     <Modal {...props}>
-      <section className="card relative overflow-hidden" style={{ width, height }}>
+      <section
+        className={`card relative ${allowOverflow ? '' : 'overflow-hidden'}`}
+        style={{ width, height }}
+      >
         <h2
-          className={`border-pine bg-mint flex items-center border-b-[3px] font-bold ${large ? 'h-[71px] px-6 text-[34px]' : 'h-[53px] px-5 text-[21px]'}`}
+          className={`border-pine bg-mint flex items-center rounded-t-[18px] border-b-[3px] font-bold ${large ? 'h-[71px] px-6 text-[34px]' : 'h-[53px] px-5 text-[21px]'}`}
         >
           {props.label}
         </h2>
