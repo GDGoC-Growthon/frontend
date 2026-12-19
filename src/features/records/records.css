@@ -1,0 +1,41 @@
+.report {
+  animation: drop-in 0.62s ease-out;
+}
+@keyframes drop-in {
+  from {
+    transform: translateY(-1100px);
+  }
+}
+.report .award::after {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  background: linear-gradient(125deg, transparent 38%, #ffffffeb 50%, transparent 62%);
+  animation: shine 1.2s 0.7s both;
+}
+.report .award:nth-child(2) {
+  --delay: 0.25s;
+}
+.report .award:nth-child(3) {
+  --delay: 0.5s;
+}
+.report .award:nth-child(4) {
+  --delay: 0.75s;
+}
+.report .award:nth-child(5) {
+  --delay: 1s;
+}
+.report .award:nth-child(6) {
+  --delay: 1.25s;
+}
+.report .award::after {
+  animation-delay: calc(0.7s + var(--delay, 0s));
+}
+@keyframes shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
