@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
 import { alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
 import { challenges, goalLabel, type RecordBook } from '../records/records'
@@ -111,7 +112,8 @@ export function Classroom({ s, book, prior, open, children }: Props) {
         {book.goal ? (
           goalLabel(book.goal)
         ) : (
-          <span className="border-paper/80 text-paper inline-block h-10 w-[136px] rounded-full border-2 border-dashed text-center leading-9">
+          <span className="text-paper relative inline-block h-10 w-[136px] rounded-full text-center leading-10">
+            <DashedBorder radius={20} dash="8 6" />
             목표 · 날짜
           </span>
         )}

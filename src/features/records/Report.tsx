@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DashedBorder } from '../../shared/DashedBorder'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { studyTime } from '../session/session'
@@ -24,12 +25,13 @@ function DailyAwards({ awards }: { awards: number[] }) {
   const [position, select] = useState(0)
   const id = awards[position]
   return (
-    <div className="border-ink relative flex h-[230px] items-center justify-center rounded-2xl border-[3px] border-dashed text-[22px]">
+    <div className="relative flex h-[230px] items-center justify-center rounded-2xl text-[22px]">
+      <DashedBorder radius={16} width={3} dash="12 10" />
       {id === undefined ? (
         <p className="text-[#877966]">받은 상장이 없어요</p>
       ) : (
         <>
-          <div aria-live="polite" className="flex w-full items-center gap-10 px-[37px]">
+          <div aria-live="polite" className="flex w-full items-center gap-10 px-10">
             <div className="relative" key={id}>
               <Award id={id} />
               <span aria-hidden className="absolute -top-3 -left-[14px] text-[#db912b]">

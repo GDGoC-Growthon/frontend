@@ -1,3 +1,4 @@
+import { DashedBorder } from '../../shared/DashedBorder'
 import { Button } from '../../shared/Button'
 import { Panel } from '../../shared/Modal'
 import { studyTime, type Minutes, type Session } from '../session/session'
@@ -20,17 +21,17 @@ export function Timetable({ minutes, session, compact = false }: Props) {
     <div
       className={
         compact
-          ? 'border-ink bg-paper h-[256px] w-[248px] rounded-[3px] border-[3px] px-2 shadow-[3px_3px_0_#654b37]'
+          ? 'border-ink h-[256px] w-[248px] rounded-[3px] border-[3px] bg-[#fffaf0] px-2 text-[#312824] shadow-[3px_3px_0_#654b37]'
           : 'border-ink bg-paper h-[500px] w-[500px] rounded border-[6px] px-[18px]'
       }
     >
       <div
-        className={`border-line relative grid place-items-center border-b-2 font-bold ${compact ? 'h-[34px] text-[22px]' : 'h-[60px] text-[28px]'}`}
+        className={`border-line relative grid place-items-center border-b-2 font-bold ${compact ? 'h-[34px] border-[#312824] text-[22px]' : 'h-[60px] text-[28px]'}`}
       >
         {compact && (
           <>
-            <i className="border-ink absolute top-1 left-0 size-2.5 rounded-full border bg-[#75abc7]" />
-            <i className="border-ink absolute top-1 right-0 size-2.5 rounded-full border bg-[#ed7960]" />
+            <i className="border-ink absolute top-0.5 -left-1.5 size-2.5 rounded-full border bg-[#75abc7]" />
+            <i className="border-ink absolute top-0.5 -right-1.5 size-2.5 rounded-full border bg-[#ed7960]" />
           </>
         )}
         시간표
@@ -67,13 +68,15 @@ export function Timetable({ minutes, session, compact = false }: Props) {
                           ? 19
                           : 24,
                   }}
-                  className={`border-line relative flex items-center justify-between border-b px-4 ${compact && !rest ? 'font-bold' : 'font-medium'} ${highlight}`}
+                  className={`border-line relative flex items-center justify-between border-b ${compact ? 'pr-3 pl-[21px]' : 'px-4'} ${compact && !rest ? 'font-bold' : 'font-medium'} ${highlight}`}
                 >
                   {compact && i === active && !past && (
-                    <i className="absolute left-1.5 size-1.5 rounded-full bg-[#cb543f]" />
+                    <i className="absolute left-[7px] size-2 rounded-full border bg-[#f4a9a8]" />
                   )}
-                  <span>{rest ? '쉬는 시간' : ((i / 2 + 1) * minutes) / 50 + '교시'}</span>
-                  <span className={rest ? 'font-normal' : ''}>
+                  <span className={compact && rest ? 'text-[#406553]' : ''}>
+                    {rest ? '쉬는 시간' : ((i / 2 + 1) * minutes) / 50 + '교시'}
+                  </span>
+                  <span className={compact && !short ? 'text-[14.6px]' : rest ? 'font-normal' : ''}>
                     {rest ? minutes / 5 + '분' : '공부 ' + minutes + '분'}
                   </span>
                 </div>
@@ -82,9 +85,9 @@ export function Timetable({ minutes, session, compact = false }: Props) {
           </div>
           <div
             style={{ height: compact ? (short ? 38 : 52) : short ? 84 : 124 }}
-            className={`border-ink grid place-items-center rounded border-2 border-dashed font-bold ${compact ? 'mt-2 text-[16px]' : 'mt-[14px] border-[3px] text-[24px]'} ${session?.optional ? 'bg-pine text-paper' : ''}`}
+            className={`relative grid place-items-center rounded font-bold ${compact ? 'mt-1.5 text-[16px]' : 'mt-[14px] text-[24px]'} ${session?.optional ? 'bg-pine text-paper' : compact ? 'text-[#406553]' : ''}`}
           >
-            자율
+            {!session?.optional && <DashedBorder radius={6} dash={compact ? '6 4' : '10 8'} />} 자율
           </div>
         </>
       )}
