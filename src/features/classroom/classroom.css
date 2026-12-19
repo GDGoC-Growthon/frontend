@@ -72,6 +72,6 @@
   }
   75%,
   100% {
-    transform: translateX(155px);
+    transform: translateX(-50px);
   }
 }

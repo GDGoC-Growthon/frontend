@@ -6,17 +6,12 @@ import './records.css'
 
 export function Award({ id }: { id: number }) {
   return (
-    <div
-      className="award relative h-[150px] w-[102px] shrink-0 overflow-hidden text-center"
-      style={{
-        filter: [0, 2].includes(id)
-          ? 'sepia(.5) saturate(1.8)'
-          : [3, 4].includes(id)
-            ? 'grayscale(1)'
-            : 'none',
-      }}
-    >
-      <img src="/art/award.svg" className="size-full" alt="" />
+    <div className="award relative h-[150px] w-[102px] shrink-0 overflow-hidden text-center">
+      <img
+        src={`/art/award-${[0, 2].includes(id) ? 'bronze' : [3, 4].includes(id) ? 'silver' : 'gold'}.svg`}
+        className="size-full"
+        alt=""
+      />
       <strong className="absolute inset-x-0 top-6 text-xs tracking-[3px]">
         {challenges[id][0]}
       </strong>

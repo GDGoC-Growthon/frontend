@@ -24,6 +24,8 @@ function chalk(s: Session, prior: number) {
           (s.interruption === 'away' || s.interruption === 'late' ? ' · 자리 비움' : ' · 공부 중'),
         clock(duration(s) - s.elapsed),
       ]
+    case 'finished':
+      return [(s.optional ? '자율 교시' : prior + s.completed + '교시') + ' · 수업 끝', '00:00']
     case 'break':
       return ['쉬는 시간', clock(breakLength(s) - s.elapsed)]
     case 'lunch':
@@ -45,7 +47,14 @@ function Teacher({ s }: { s: Session }) {
   const entering = s.phase === 'ready'
   const leaving = s.phase === 'finished'
   if (entering || leaving) {
-    if (s.elapsed >= 3) return null
+    if (s.elapsed >= 3)
+      return entering ? (
+        <img
+          src="/art/teacher.svg"
+          alt="선생님"
+          className="absolute top-[290px] left-[628px] w-[119px]"
+        />
+      ) : null
     return (
       <>
         <img
@@ -95,7 +104,13 @@ export function Classroom({ s, book, prior, open, children }: Props) {
         </div>
       )}
       <p className="absolute top-[190px] right-[586px] max-w-[215px] text-right text-[18px] font-bold text-[#ffcf72]">
-        {book.goal ? goalLabel(book.goal) : ''}
+        {book.goal ? (
+          goalLabel(book.goal)
+        ) : (
+          <span className="border-paper/80 text-paper inline-block rounded border-2 border-dashed px-6 py-2">
+            목표 · 날짜
+          </span>
+        )}
       </p>
       {free && (
         <>

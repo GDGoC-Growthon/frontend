@@ -159,7 +159,7 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
   const [form, setForm] = useState<Application>({ name: '', id: '', password: '' })
   const [touched, setTouched] = useState<Partial<Record<keyof Application, boolean>>>({})
   const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'approved'>('idle')
-  const errors = validate(form)
+  const errors = status === 'approved' ? { name: '', id: '', password: '' } : validate(form)
   async function submit() {
     setStatus('saving')
     try {

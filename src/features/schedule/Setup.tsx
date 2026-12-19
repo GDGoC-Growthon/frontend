@@ -82,7 +82,7 @@ export function Setup({ start }: { start: (minutes: Minutes) => void }) {
               primary={choice === m}
               aria-pressed={choice === m}
               onClick={() => select(m)}
-              className="mb-5 h-[120px] px-[25px] text-left"
+              className="mb-5 h-[120px] px-[25px] text-left shadow-none!"
             >
               <span className="text-[32px]">
                 {m}분 / {m / 5}분

@@ -22,7 +22,12 @@ export function Pinned({ book, date }: Props) {
       고정한 도전과제
       <p className="mt-1 text-[19px]">{challenges[id][1]}</p>
       <div className="mt-3 flex items-center gap-2">
-        <progress className="accent-pine h-3 grow" max={goal} value={value} />
+        <progress
+          aria-label={challenges[id][1]}
+          className="accent-pine h-3 grow"
+          max={goal}
+          value={value}
+        />
         {value} / {goal}
         {challenges[id][3]}
       </div>
@@ -85,7 +90,10 @@ export function Board({ book, date, close, change, enable }: BoardProps) {
       <div className="card relative h-[940px] w-[1600px] px-[46px] pt-[22px]">
         <header className="mb-8 flex items-center justify-between">
           <h2 className="text-[36px] font-bold">게시판</h2>
-          <Button className="h-[52px] w-[200px] text-lg" onClick={close}>
+          <Button
+            className={`h-[52px] w-[200px] text-lg ${book.pinned !== undefined && !locked ? 'mr-[180px]' : ''}`}
+            onClick={close}
+          >
             ◀ 쉬는 시간
           </Button>
         </header>
@@ -177,7 +185,7 @@ export function Board({ book, date, close, change, enable }: BoardProps) {
         )}
       </div>
       <Pinned book={book} date={date} />
-      {blocked && (
+      {blocked && locked && (
         <NotificationGuide blocked close={() => setBlocked(false)} allow={() => void ask()} />
       )}
     </Modal>

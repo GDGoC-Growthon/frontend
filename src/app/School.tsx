@@ -74,7 +74,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
             leave={() => dispatch({ type: 'leave' })}
             quit={() => open('quit')}
           />
-          <Pinned book={book} date={date} />
+          {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
       {toast && (
