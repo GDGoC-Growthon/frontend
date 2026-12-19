@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Attendance } from '../session/Attendance'
 import type { Session } from '../session/session'
 import { step, teacherPose, type Pose } from './motion'
 
@@ -66,62 +67,92 @@ function WalkingTeacher({ stride }: { stride: Stride }) {
   )
 }
 
-// Interpolate the timer's whole seconds only while the teacher or the door moves.
-function usePose(s: Session) {
-  const [sample, setSample] = useState({ phase: s.phase, time: s.elapsed })
-  const origin = useRef<number | null>(null)
-  const { phase, elapsed, interruption } = s
-  useEffect(() => {
-    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    if (!motion || motion.matches) return
-    let frame = 0
-    const now = performance.now()
-    if (origin.current === null || Math.abs((now - origin.current) / 1000 - elapsed) > 0.8)
-      origin.current = now - elapsed * 1000
-    const start = origin.current
-    function draw(timestamp: number) {
-      const time = Math.max(0, (timestamp - start) / 1000)
-      setSample({ phase, time })
-      if (
-        phase === 'ready' ||
-        phase === 'finished' ||
-        teacherPose(s, time).stride ||
-        teacherPose(s, elapsed + 0.1).stride
-      )
-        frame = requestAnimationFrame(draw)
-    }
-    if (!interruption) frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
-  }, [phase, elapsed, interruption, s])
-  if (!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    return teacherPose(s, phase === 'finished' ? 2 : phase === 'ready' ? 5 : 0)
-  const time =
-    sample.phase === phase && Math.abs(sample.time - elapsed) < 1.5 ? sample.time : elapsed
-  return teacherPose(s, time)
+const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+function subscribe(listener: () => void) {
+  preference?.addEventListener('change', listener)
+  return () => preference?.removeEventListener('change', listener)
+}
+function reducedMotion() {
+  return preference?.matches ?? true
 }
 
-export function Teacher({ session }: { session: Session }) {
+// Session ticks are whole seconds. Keep the sub-second offset through attendance pauses.
+function usePose(session: Session) {
+  const reduced = useSyncExternalStore(subscribe, reducedMotion)
+  const { phase, elapsed, interruption } = session
+  const [sample, setSample] = useState({ phase, time: elapsed })
+  const clock = useRef({ phase, origin: 0, time: elapsed, paused: true })
+  useEffect(() => {
+    const current = clock.current
+    if (interruption || reduced) {
+      current.paused = true
+      return
+    }
+    const now = performance.now()
+    const changed = current.phase !== phase
+    if (changed || Math.abs(current.time - elapsed) > 1.2) {
+      current.phase = phase
+      current.time = elapsed
+      current.paused = true
+    }
+    if (current.paused || Math.abs((now - current.origin) / 1000 - elapsed) > 1.2) {
+      current.origin = now - 1000 * current.time
+      current.paused = false
+    }
+    function draw(timestamp: number) {
+      const time = Math.max(current.time, (timestamp - current.origin) / 1000)
+      current.time = time
+      setSample({ phase, time })
+      const moving =
+        phase !== 'class' ||
+        teacherPose(session, time).stride ||
+        teacherPose(session, elapsed + 0.1).stride
+      if (moving && time < elapsed + 1.2) frame = requestAnimationFrame(draw)
+    }
+    let frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [session, phase, elapsed, interruption, reduced])
+  if (reduced) return teacherPose(session, phase === 'finished' ? 2 : phase === 'ready' ? 5 : 0)
+  const time =
+    sample.phase === phase && Math.abs(sample.time - elapsed) < 1.5 ? sample.time : elapsed
+  return teacherPose(session, time)
+}
+
+export function Teacher({
+  session,
+  name,
+  resume,
+}: {
+  session: Session
+  name: string
+  resume: () => void
+}) {
   const { x, floor, door, stride } = usePose(session)
   return (
-    <div className="teacher pointer-events-none absolute inset-0" role="img" aria-label="선생님">
-      {door !== 'closed' && (
-        <img
-          className="absolute inset-0"
-          src={door === 'open' ? '/art/door.svg' : '/art/door-half.svg'}
-          alt=""
-        />
-      )}
-      <div className="absolute" style={{ transform: `translate3d(${x}px,${floor}px,0)` }}>
-        {stride && !session.interruption ? (
-          <WalkingTeacher stride={stride} />
-        ) : (
+    <>
+      <div className="teacher pointer-events-none absolute inset-0" role="img" aria-label="선생님">
+        {door !== 'closed' && (
           <img
-            src="/art/teacher.svg"
+            className="absolute inset-0"
+            src={door === 'open' ? '/art/door.svg' : '/art/door-half.svg'}
             alt=""
-            className="absolute bottom-0 -left-[60px] w-[120px] max-w-none"
           />
         )}
+        <div className="absolute" style={{ transform: `translate3d(${x}px,${floor}px,0)` }}>
+          {stride && !session.interruption ? (
+            <WalkingTeacher stride={stride} />
+          ) : (
+            <img
+              src="/art/teacher.svg"
+              alt=""
+              className="absolute bottom-0 -left-[60px] w-[120px] max-w-none"
+            />
+          )}
+        </div>
       </div>
-    </div>
+      {session.interruption && (
+        <Attendance session={session} name={name} resume={resume} teacherX={x} />
+      )}
+    </>
   )
 }

@@ -9,7 +9,6 @@ import { load, total } from '../features/records/records'
 import { useRecordBook } from '../features/records/useRecordBook'
 import { Setup } from '../features/schedule/Setup'
 import { TimetableDialog } from '../features/schedule/Timetable'
-import { Attendance } from '../features/session/Attendance'
 import { Choices, Quit } from '../features/session/Choices'
 import { notificationsEnabled } from '../features/session/notifications'
 import { enableSound } from '../features/session/sound'
@@ -79,7 +78,13 @@ export function School({ student, exit }: { student: Student; exit: () => void }
     setComputer(!computer)
   }
   return (
-    <Classroom s={scene} todayPeriods={day.periods} book={book} open={open}>
+    <Classroom
+      resume={() => dispatch({ type: 'resume' })}
+      s={scene}
+      todayPeriods={day.periods}
+      book={book}
+      open={open}
+    >
       {s.phase === 'setup' && (
         <Setup
           start={(minutes) => {
@@ -109,7 +114,6 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           {toast}
         </p>
       )}
-      <Attendance session={s} name={student.name} resume={() => dispatch({ type: 'resume' })} />
       <Choices session={s} name={student.name} dispatch={dispatch} />
       {modal === 'quit' && (
         <Quit

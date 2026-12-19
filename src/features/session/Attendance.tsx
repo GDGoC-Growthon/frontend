@@ -56,10 +56,12 @@ function CopyExercise({ resume }: { resume: () => void }) {
 }
 
 export function Attendance({
+  teacherX,
   session: s,
   name,
   resume,
 }: {
+  teacherX: number
   session: Session
   name: string
   resume: () => void
@@ -95,22 +97,25 @@ export function Attendance({
     case 'rollCall': {
       const roll = s.interruption === 'rollCall'
       const caught = s.interruption === 'caught'
+      const width = roll ? 610 : caught ? 411 : 396
+      const flip = teacherX + 57 + width > 1900
       return (
         <Modal label="출석 확인" tone={caught ? 'clear' : undefined}>
           <div
-            className="absolute top-[373px] left-[745px] grid place-items-center text-[36px] font-bold"
+            className="absolute top-[373px] grid place-items-center text-[36px] font-bold"
             style={{
-              width: roll ? 610 : caught ? 411 : 396,
+              width,
+              left: flip ? teacherX - width - 57 : teacherX + 57,
               height: roll ? 152 : caught ? 126 : 123,
             }}
           >
             <img
-              className="absolute size-full"
+              className={`absolute size-full ${flip ? '-scale-x-100' : ''}`}
               alt=""
               src={roll ? '/art/roll-call.svg' : caught ? '/art/caught.svg' : '/art/speech.svg'}
             />
             <p
-              className="relative pt-3 pl-7 text-center"
+              className={`relative pt-3 text-center ${flip ? 'pr-7' : 'pl-7'}`}
               style={{ fontSize: roll ? Math.min(36, 520 / (name.length + 12)) : 36 }}
             >
               &quot;

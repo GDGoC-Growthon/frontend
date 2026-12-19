@@ -9,6 +9,7 @@ import './classroom.css'
 type Props = {
   s: Session
   book: RecordBook
+  resume: () => void
   todayPeriods: number
   open: (name: 'board' | 'goal' | 'timetable') => void
   children: ReactNode
@@ -46,7 +47,7 @@ function chalk(s: Session) {
   }
 }
 
-export function Classroom({ s, book, todayPeriods, open, children }: Props) {
+export function Classroom({ s, book, todayPeriods, open, children, resume }: Props) {
   const text = chalk(s)
   const [minutes, seconds] = text?.[1]?.split(':') ?? []
   const free = s.phase === 'break' || s.phase === 'meal'
@@ -103,7 +104,7 @@ export function Classroom({ s, book, todayPeriods, open, children }: Props) {
         </>
       )}
       {(s.phase === 'ready' || s.phase === 'class' || s.phase === 'finished') && (
-        <Teacher session={s} />
+        <Teacher session={s} name={book.name} resume={resume} />
       )}
       {closing ? (
         <img
