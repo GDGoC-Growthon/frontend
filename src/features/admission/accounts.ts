@@ -3,15 +3,23 @@ export type Application = Student & { password: string }
 type Account = Student & { salt: number[]; verifier: number[] }
 
 const key = (id: string) => 'ppomogo:account:' + id
+function duplicate(id: string) {
+  try {
+    return !!localStorage.getItem(key(id))
+  } catch {
+    return false
+  }
+}
+
 export function validate({ name, id, password }: Application) {
   return {
     name: name.trim() ? '' : '이름을 입력해 주세요.',
     id: !/^[a-z0-9]{1,20}$/.test(id)
       ? '영문 소문자와 숫자만 사용해 주세요. (최대 20자)'
-      : localStorage.getItem(key(id))
+      : duplicate(id)
         ? '이미 있는 아이디입니다. 다른 아이디를 입력해 주세요.'
         : '',
-    password: /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z0-9\s])\S{8,16}$/.test(password)
+    password: /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!-/:-@[-`{-~])\S{8,16}$/.test(password)
       ? ''
       : '조건 불일치 · 8~16자 · 영문, 숫자, 특수문자 조합',
   }
