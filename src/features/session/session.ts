@@ -26,6 +26,7 @@ export type Session = {
   warnings: number
   warnedThisClass: boolean
   passesUsed: number
+  earlyFrom?: 'class' | 'break'
   interruption?: Interruption
   pausedFor: number
 }
@@ -144,6 +145,8 @@ export function sessionReducer(s: Session, action: Action): Session {
     case 'tick':
       return advance(s, action.seconds)
     case 'go':
+      if (action.phase === 'early')
+        return { ...s, phase: 'early', earlyFrom: s.phase === 'break' ? 'break' : 'class' }
       return change(s, action.phase)
     case 'extend':
       return change({ ...s, optional: true, minutes: action.minutes }, 'break')

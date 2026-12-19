@@ -19,7 +19,6 @@ function chalk(s: Session) {
       return
     case 'ready':
       return ['곧 ' + current + ' 시작', clock(duration(s))]
-    case 'early':
     case 'class':
       return [
         current +
@@ -72,7 +71,7 @@ function Teacher({ s }: { s: Session }) {
         )}
       </>
     )
-  if (s.phase === 'class' || s.phase === 'early')
+  if (s.phase === 'class')
     return (
       <img
         src="/art/teacher.svg"

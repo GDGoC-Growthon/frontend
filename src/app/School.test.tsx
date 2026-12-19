@@ -240,3 +240,20 @@ it('재등교 시 현재 시간표는 첫 교시로 시작하고 오늘 공부 �
   expect(timetable.getByText('1 / 2교시')).toBeDefined()
   expect(timetable.getAllByText('1시간 40분')).toHaveLength(2)
 })
+
+it.each([
+  [128, '47:57'],
+  [3039, '09:30'],
+] as const)('수업 또는 휴식 중 %i초에 조퇴하면 시계를 그대로 유지한다', (seconds, remaining) => {
+  begin()
+  advance(seconds)
+  click('그만하기')
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: '그만하기' })).getByRole('button', {
+      name: '그만하기',
+    }),
+  )
+  advance(10)
+  expect(screen.getByRole('dialog', { name: '조퇴증' })).toBeDefined()
+  expect(screen.getByRole('timer').textContent).toBe(remaining)
+})
