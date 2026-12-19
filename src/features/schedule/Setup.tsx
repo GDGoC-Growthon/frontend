@@ -69,13 +69,9 @@ export function Setup({ start }: { start: (minutes: Minutes) => void }) {
     if (choice) start(choice)
   }
   async function allow() {
-    if (!('Notification' in window) || Notification.permission === 'denied') {
-      setPrompt('blocked')
-      return
-    }
     setPrompt('requesting')
-    const allowed = await requestAlerts()
-    if (!allowed && Notification.permission === 'denied') setPrompt('blocked')
+    const permission = await requestAlerts()
+    if (permission === 'denied') setPrompt('blocked')
     else begin()
   }
   if (prompt === 'requesting') return <Modal label="알림 권한 요청 중">{null}</Modal>

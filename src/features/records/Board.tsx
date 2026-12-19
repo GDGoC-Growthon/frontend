@@ -83,7 +83,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
   const locked = !book.participates
   const awards = earned(book, date)
   async function ask() {
-    if (await requestAlerts()) {
+    if ((await requestAlerts()) === 'granted') {
       enable()
       setBlocked(false)
     } else setBlocked(true)
