@@ -1,6 +1,6 @@
 import { challenges, type RecordBook } from '../records/records'
 import { WalkingStudent } from './WalkingStudent'
-import { byBoard, frontWall } from './movement'
+import { frontWall, nearbyAction, type ClassroomDialog } from './movement'
 import { useWalking } from './useWalking'
 
 type Student = Pick<RecordBook, 'name' | 'title'>
@@ -19,15 +19,22 @@ function NameTag({ name, title }: Student) {
   )
 }
 
+const prompts = {
+  timetable: { label: '시간표 열기', left: 284, top: 180 },
+  goal: { label: '목표 설정', left: 1110, top: 180 },
+  board: { label: '게시판 열기', left: 1395, top: 180 },
+}
+
 interface Props {
   book: Student
   enabled: boolean
-  openBoard: () => void
+  open: (dialog: ClassroomDialog) => void
 }
 
-export function Students({ book, enabled, openBoard }: Props) {
-  const { player, walking } = useWalking(enabled, openBoard)
-  const near = player && byBoard(player)
+export function Students({ book, enabled, open }: Props) {
+  const { player, walking } = useWalking(enabled, open)
+  const action = player && nearbyAction(player)
+  const prompt = action && prompts[action]
   const scale = player ? 0.64 + (player.y - frontWall) * 0.0009 : 1
   const tagX = player?.x ?? 867
   const tagY = player ? player.y - 385 * scale : 666
@@ -45,7 +52,7 @@ export function Students({ book, enabled, openBoard }: Props) {
           }}
         >
           <WalkingStudent
-            player={near && !walking ? { ...player, facing: 'up' } : player}
+            player={action && !walking ? { ...player, facing: 'up' } : player}
             walking={walking}
           />
         </div>
@@ -74,18 +81,19 @@ export function Students({ book, enabled, openBoard }: Props) {
           <kbd className="text-ink grid size-9 place-items-center rounded-lg bg-[#ffd36b] font-sans">
             E
           </kbd>
-          게시판 열기
+          상호작용
         </div>
       )}
-      {enabled && near && (
+      {enabled && prompt && (
         <p
           role="status"
-          className="border-ink text-ink absolute top-[180px] left-[1395px] flex h-[68px] w-[240px] items-center justify-center gap-3 rounded-2xl border-[3px] bg-[#ffd36b] text-[24px] font-bold shadow-[0_4px_0_#352924]"
+          style={{ left: prompt.left, top: prompt.top }}
+          className="border-ink text-ink absolute flex h-[68px] w-[240px] items-center justify-center gap-3 rounded-2xl border-[3px] bg-[#ffd36b] text-[24px] font-bold shadow-[0_4px_0_#352924]"
         >
           <kbd className="bg-pine text-paper grid size-10 place-items-center rounded-lg font-sans">
             E
           </kbd>
-          게시판 열기
+          {prompt.label}
         </p>
       )}
     </div>

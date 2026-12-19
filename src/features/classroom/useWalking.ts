@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { byBoard, move, start, type Walker } from './movement'
+import { move, nearbyAction, start, type ClassroomDialog, type Walker } from './movement'
 
 const directions = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
 
-export function useWalking(enabled: boolean, openBoard: () => void) {
-  const interact = useEffectEvent(openBoard)
+export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => void) {
+  const interact = useEffectEvent(open)
   const position = useRef<Walker | null>(null)
   const [player, setPlayer] = useState<Walker | null>(null)
   const [walking, setWalking] = useState(false)
@@ -53,9 +53,10 @@ export function useWalking(enabled: boolean, openBoard: () => void) {
       )
         return
       if (event.code === 'KeyE') {
-        if (position.current && byBoard(position.current)) {
+        const action = position.current && nearbyAction(position.current)
+        if (action) {
           stop()
-          interact()
+          interact(action)
         }
         return
       }

@@ -23,8 +23,12 @@ export const frontWall = 632
 const frontRow = 680
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
 
-export function byBoard({ x, y }: Walker) {
-  return x >= 1340 && x <= 1730 && y <= frontRow
+export type ClassroomDialog = 'timetable' | 'goal' | 'board'
+
+export function nearbyAction({ x, y }: Walker): ClassroomDialog | undefined {
+  if (y > frontRow) return
+  if (x < 555) return 'timetable'
+  return x < 1340 ? 'goal' : 'board'
 }
 
 export function move(player: Walker, keys: ReadonlySet<string>, seconds: number): Walker {

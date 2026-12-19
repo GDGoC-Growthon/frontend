@@ -3,6 +3,7 @@ import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
 import { alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
 import { goalLabel, type RecordBook } from '../records/records'
+import type { ClassroomDialog } from './movement'
 import { Students } from './Students'
 import { Teacher } from './Teacher'
 import './classroom.css'
@@ -13,7 +14,7 @@ type Props = {
   resume: () => void
   todayPeriods: number
   canWalk: boolean
-  open: (name: 'board' | 'goal' | 'timetable') => void
+  open: (name: ClassroomDialog) => void
   children: ReactNode
 }
 function chalk(s: Session) {
@@ -121,12 +122,7 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
           alt=""
         />
       )}
-      <Students
-        key={s.phase + s.completed}
-        book={book}
-        enabled={canWalk}
-        openBoard={() => open('board')}
-      />
+      <Students key={s.phase + s.completed} book={book} enabled={canWalk} open={open} />
       {s.phase === 'ready' && !book.participates && (
         <img className="absolute inset-0" src="/art/muted.svg" alt="알림 꺼짐" />
       )}
