@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
 import { alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
-import { challenges, goalLabel, type RecordBook } from '../records/records'
+import { goalLabel, type RecordBook } from '../records/records'
+import { Students } from './Students'
 import { Teacher } from './Teacher'
 import './classroom.css'
 
@@ -119,15 +120,7 @@ export function Classroom({ s, book, todayPeriods, open, children, resume }: Pro
           alt=""
         />
       )}
-      <img className="pointer-events-none absolute inset-0" src="/art/desks.svg" alt="" />
-      <p className="absolute top-[632px] left-[807px] w-[120px] truncate text-center text-[16px] font-bold">
-        {book.name}
-      </p>
-      {book.title !== undefined && (
-        <div className="text-ink absolute top-[589px] left-[805px] grid h-8 w-[124px] place-items-center rounded-lg border-2 bg-[#ffcf72] py-1 text-center text-[15px] font-bold">
-          {challenges[book.title][1]}
-        </div>
-      )}
+      <Students book={book} />
       {s.phase === 'ready' && !book.participates && (
         <img className="absolute inset-0" src="/art/muted.svg" alt="알림 꺼짐" />
       )}
