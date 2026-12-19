@@ -18,6 +18,7 @@ function chalk(s: Session, prior: number) {
       return
     case 'ready':
       return ['곧 ' + current + ' 시작', clock(duration(s))]
+    case 'early':
     case 'class':
       return [
         current +
@@ -32,8 +33,9 @@ function chalk(s: Session, prior: number) {
       return ['점심시간', '00:00']
     case 'meal':
       return ['점심시간 · 지난 시간', clock(s.elapsed)]
-    case 'nap':
     case 'overslept':
+      return ['낮잠', '00:00']
+    case 'nap':
       return ['낮잠', clock(1200 - s.elapsed)]
     case 'closing':
     case 'report':
@@ -44,31 +46,29 @@ function chalk(s: Session, prior: number) {
 }
 
 function Teacher({ s }: { s: Session }) {
-  const entering = s.phase === 'ready'
+  const ready = s.phase === 'ready'
   const leaving = s.phase === 'finished'
-  if (entering || leaving) {
-    if (s.elapsed >= 3)
-      return entering ? (
-        <img
-          src="/art/teacher.svg"
-          alt="선생님"
-          className="absolute top-[290px] left-[628px] w-[119px]"
-        />
-      ) : null
+  const soon = s.phase === 'break' && breakLength(s) - s.elapsed <= 30
+  if (ready || leaving || soon)
     return (
       <>
-        <img
-          className="absolute inset-0"
-          src={s.elapsed === (entering ? 0 : 2) ? '/art/door-half.svg' : '/art/door.svg'}
-          alt=""
-        />
-        <div
-          className={`walking absolute top-[278px] left-[605px] h-[350px] w-[170px] ${entering ? 'arrive' : 'depart'}`}
-        />
+        {(ready || leaving) && (
+          <div key={s.phase} className={ready ? 'entering' : 'leaving'}>
+            <img className="door-half absolute inset-0" src="/art/door-half.svg" alt="" />
+            <img className="door-open absolute inset-0" src="/art/door.svg" alt="" />
+            <div className="walking absolute top-[278px] left-[605px] h-[350px] w-[170px]" />
+          </div>
+        )}
+        {(soon || (ready && s.elapsed === 3) || (leaving && s.elapsed === 0)) && (
+          <img
+            src="/art/teacher.svg"
+            alt="선생님"
+            className="absolute top-[290px] left-[1668px] w-[119px]"
+          />
+        )}
       </>
     )
-  }
-  if (s.phase === 'class')
+  if (s.phase === 'class' || s.phase === 'early')
     return (
       <img
         src="/art/teacher.svg"
@@ -83,10 +83,6 @@ export function Classroom({ s, book, prior, open, children }: Props) {
   const text = chalk(s, prior)
   const free = s.phase === 'break' || s.phase === 'meal'
   const closing = s.phase === 'closing' || s.phase === 'report'
-  const sounds =
-    (s.phase === 'ready' && s.elapsed >= 3) ||
-    (s.phase === 'finished' && s.elapsed < 2) ||
-    (s.phase === 'break' && breakLength(s) - s.elapsed <= 30)
   return (
     <div className="font-school">
       <img src="/art/room.svg" className="absolute inset-0" alt="뽀모고 교실" />
@@ -102,11 +98,11 @@ export function Classroom({ s, book, prior, open, children }: Props) {
       <div className="absolute top-[186px] left-[280px]">
         <Timetable minutes={s.preset} session={s} compact />
       </div>
-      <p className="absolute top-[190px] right-[586px] max-w-[215px] text-right text-[18px] font-bold text-[#ffcf72]">
+      <p className="absolute top-[188px] right-[586px] max-w-[215px] text-right text-[18px] font-bold text-[#ffcf72]">
         {book.goal ? (
           goalLabel(book.goal)
         ) : (
-          <span className="border-paper/80 text-paper inline-block rounded border-2 border-dashed px-6 py-2">
+          <span className="border-paper/80 text-paper inline-block h-10 w-[136px] rounded-full border-2 border-dashed text-center leading-9">
             목표 · 날짜
           </span>
         )}
@@ -149,22 +145,20 @@ export function Classroom({ s, book, prior, open, children }: Props) {
         {book.name}
       </p>
       {book.title !== undefined && (
-        <div className="bg-pine text-paper absolute top-[589px] left-[805px] w-[124px] rounded-lg border-2 py-1 text-center text-[15px] font-bold">
+        <div className="text-ink absolute top-[589px] left-[805px] grid h-8 w-[124px] place-items-center rounded-lg border-2 bg-[#ffcf72] py-1 text-center text-[15px] font-bold">
           {challenges[book.title][1]}
         </div>
       )}
       {s.phase === 'ready' && !book.participates && (
         <img className="absolute inset-0" src="/art/muted.svg" alt="알림 꺼짐" />
       )}
-      {sounds && (
-        <img className="pointer-events-none absolute inset-0" src="/art/chime.svg" alt="종소리" />
-      )}
+
       {s.phase === 'finished' && s.elapsed >= 2 && (
         <>
           <img className="absolute inset-0" src="/art/stars.svg" alt="" />
           <p
             role="status"
-            className="card absolute top-[440px] left-[610px] grid h-[140px] w-[700px] place-items-center rounded-full bg-[#ffd36b] text-[52px] font-bold"
+            className="card absolute top-[440px] left-[610px] grid h-[140px] w-[700px] place-items-center rounded-full border-[5px] bg-[#ffd36b] text-[52px] font-bold"
           >
             +{s.minutes / 50}교시 완료!
           </p>

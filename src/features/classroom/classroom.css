@@ -9,15 +9,78 @@
 .walking {
   background-size: contain;
 }
-.arrive {
-  animation:
-    walk 0.6s steps(1) infinite,
-    arrive 3s linear both;
+
+.entering,
+.leaving {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --duration: 5s;
 }
-.depart {
+.leaving {
+  --duration: 2s;
+}
+.door-open,
+.door-half,
+.walking {
+  opacity: 0;
+  animation: var(--motion) var(--duration) steps(1) both;
+}
+.door-open {
+  --motion: open-door;
+}
+.door-half {
+  --motion: slide-door;
+}
+.walking {
   animation:
     walk 0.6s steps(1) infinite,
-    depart 3s linear both;
+    arrive var(--duration) linear both;
+}
+.leaving .door-half {
+  --motion: close-door;
+}
+.leaving .door-open {
+  --motion: exit-door;
+}
+.leaving .walking {
+  animation-name: walk, depart;
+}
+@keyframes slide-door {
+  20%,
+  52% {
+    opacity: 1;
+  }
+  28%,
+  60% {
+    opacity: 0;
+  }
+}
+@keyframes open-door {
+  28% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0;
+  }
+}
+@keyframes exit-door {
+  55% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0;
+  }
+}
+@keyframes close-door {
+  50%,
+  88% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes walk {
   0% {
@@ -35,31 +98,53 @@
 }
 @keyframes arrive {
   0%,
-  34% {
-    transform: translateX(1200px);
+  35.9% {
     opacity: 0;
+    transform: translate(1115px, 18px);
   }
-  40% {
+  36% {
     opacity: 1;
+    transform: translate(1115px, 18px);
+  }
+  48% {
+    transform: translate(961px, 0);
+  }
+  59.9% {
+    opacity: 1;
+    transform: translateX(1038px);
+  }
+  60%,
+  79.9% {
+    opacity: 0;
+    transform: translateX(1038px);
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(1038px);
   }
   100% {
+    opacity: 1;
     transform: translateX(0);
   }
 }
 @keyframes depart {
-  0% {
-    transform: scaleX(-1);
+  0%,
+  49.9% {
+    opacity: 0;
+    transform: translateX(1038px) scaleX(-1);
   }
-  70%,
-  100% {
-    transform: translateX(1200px) scaleX(-1);
-  }
-  65% {
+  50% {
     opacity: 1;
+    transform: translateX(1038px) scaleX(-1);
   }
-  70%,
+  82% {
+    opacity: 1;
+    transform: translateX(1190px) scaleX(-1);
+  }
+  83%,
   100% {
     opacity: 0;
+    transform: translateX(1190px) scaleX(-1);
   }
 }
 .teaching {
