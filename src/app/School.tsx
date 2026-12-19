@@ -83,7 +83,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           }}
         />
       )}
-      {(s.phase === 'class' || s.phase === 'break') && (
+      {['class', 'early', 'break', 'finished', 'lunch', 'extra'].includes(s.phase) && (
         <>
           <Controls
             session={s}
@@ -95,10 +95,10 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
-      {toast && modal !== 'board' && (
+      {toast && s.phase === 'class' && !modal && (
         <p
           role="status"
-          className="card absolute inset-x-[680px] top-6 grid h-[70px] place-items-center text-2xl font-bold"
+          className={`absolute inset-x-[680px] top-6 grid h-[70px] place-items-center rounded-full bg-[#ffd36b] text-[24px] font-bold ${computer ? 'border-4 text-[#35261e]' : 'text-paper'}`}
         >
           {toast}
         </p>
@@ -127,7 +127,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
       )}
       {modal === 'board' && (
         <Board
-          toast={toast}
+          toast={toast === '알림이 켜졌어요' ? toast : ''}
           book={book}
           date={date}
           close={cancel}
