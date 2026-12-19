@@ -3,6 +3,7 @@ export function notificationsEnabled() {
 }
 export async function requestAlerts() {
   if (!('Notification' in window)) return false
+  if (Notification.permission !== 'default') return notificationsEnabled()
   try {
     return (await Notification.requestPermission()) === 'granted'
   } catch {
