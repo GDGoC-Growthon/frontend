@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { studyTime } from '../session/session'
@@ -19,6 +20,61 @@ export function Award({ id }: { id: number }) {
   )
 }
 
+function DailyAwards({ awards }: { awards: number[] }) {
+  const [position, select] = useState(0)
+  const id = awards[position]
+  return (
+    <div className="border-ink relative flex h-[230px] items-center justify-center rounded-2xl border-[3px] border-dashed text-[22px]">
+      {id === undefined ? (
+        <p className="text-[#877966]">받은 상장이 없어요</p>
+      ) : (
+        <>
+          <div aria-live="polite" className="flex w-full items-center gap-10 px-[37px]">
+            <div className="relative" key={id}>
+              <Award id={id} />
+              <span aria-hidden className="absolute -top-3 -left-[14px] text-[#db912b]">
+                ✦
+              </span>
+              <span
+                aria-hidden
+                className="absolute top-[67px] left-[131px] text-[16px] text-[#db912b]"
+              >
+                ✦
+              </span>
+            </div>
+            <div className="pb-4">
+              <h4 className="text-[30px] font-bold">{challenges[id][1]}</h4>
+              <p className="text-muted mt-[14px] text-[20px]">
+                {challenges[id][0]} · {challenges[id][2]}
+              </p>
+            </div>
+          </div>
+          {awards.length > 1 && (
+            <nav className="absolute right-5 bottom-3 flex items-center gap-3 text-[18px]">
+              <button
+                type="button"
+                aria-label="이전 상장"
+                className="size-10 text-[28px]"
+                onClick={() => select((position + awards.length - 1) % awards.length)}
+              >
+                ‹
+              </button>
+              {position + 1} / {awards.length}
+              <button
+                type="button"
+                aria-label="다음 상장"
+                className="size-10 text-[28px]"
+                onClick={() => select((position + 1) % awards.length)}
+              >
+                ›
+              </button>
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
 interface Props {
   early: boolean
   day: Day
@@ -31,11 +87,21 @@ export function Report({ early, day, name, date, exit }: Props) {
   return (
     <Modal label={heading}>
       <section
-        className={`card report relative pt-[54px] ${early ? 'h-[860px] w-[700px] px-[76px]' : 'h-[899px] w-[1160px] px-24'}`}
+        className={`card report relative ${early ? 'h-[860px] w-[700px] px-[76px] pt-[46px]' : 'h-[899px] w-[1160px] px-24 pt-14'}`}
       >
-        <h2 className="text-center text-[44px] font-bold">{heading}</h2>
-        <p className="text-muted mt-3 text-center text-[22px]">뽀모고등학교</p>
-        <dl className={early ? 'border-line mt-9 border-t-2 pt-5' : 'mt-4'}>
+        <h2
+          className={
+            early ? 'text-center text-[48px] font-bold' : 'text-center text-[44px] font-bold'
+          }
+        >
+          {heading}
+        </h2>
+        <p
+          className={`text-muted text-center ${early ? 'mt-3 text-[20px]' : 'mt-[11px] text-[22px]'}`}
+        >
+          뽀모고등학교
+        </p>
+        <dl className={early ? '-mx-5 mt-[26px] border-t-2 border-[#a4ab9d] px-5' : 'mt-[15px]'}>
           {Object.entries({
             이름: name,
             날짜: date.replaceAll('-', '.'),
@@ -44,27 +110,25 @@ export function Report({ early, day, name, date, exit }: Props) {
           }).map(([label, value]) => (
             <div
               key={label}
-              className={`border-line flex items-center border-b ${early ? 'h-[90px]' : 'h-[70px]'}`}
+              className={`border-line flex items-center border-b ${early ? 'h-[89px] pt-3' : 'h-[70px] pt-2'}`}
             >
-              <dt className="text-muted w-[45%] max-w-[280px] text-[22px]">{label}</dt>
+              <dt className={early ? 'text-muted w-[240px] text-[20px]' : 'w-[280px] text-[22px]'}>
+                {label}
+              </dt>
               <dd className="truncate text-[26px] font-bold">{value}</dd>
             </div>
           ))}
         </dl>
         {!early && (
           <>
-            <h3 className="mt-8 mb-4 text-[22px] font-bold">오늘 받은 상장</h3>
-            <div className="text-muted flex h-[230px] items-center justify-center gap-8 rounded-xl border-2 border-dashed border-[#a4ab9d] text-[22px]">
-              {day.awards.length
-                ? day.awards.map((id) => <Award key={id} id={id} />)
-                : '받은 상장이 없어요'}
-            </div>
+            <h3 className="mt-[34px] mb-[14px] text-[22px] font-bold">오늘 받은 상장</h3>
+            <DailyAwards awards={day.awards} />
           </>
         )}
         <Button
           primary
           onClick={exit}
-          className={`absolute left-1/2 h-[70px] -translate-x-1/2 text-[26px] ${early ? 'bottom-9 w-[300px]' : 'bottom-14 w-[556px]'}`}
+          className={`absolute left-1/2 h-[70px] -translate-x-1/2 ${early ? 'bottom-9 w-[300px] text-[24px]' : 'bottom-14 h-[72px] w-[556px] text-[28px]'}`}
         >
           {early ? '닫기' : '하교'}
         </Button>

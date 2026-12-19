@@ -13,23 +13,13 @@
   background: linear-gradient(125deg, transparent 38%, #ffffffeb 50%, transparent 62%);
   animation: shine 1.2s 0.7s both;
 }
-.report .award:nth-child(2) {
-  --delay: 0.25s;
+.report .award {
+  width: 129px;
+  height: 190px;
 }
-.report .award:nth-child(3) {
-  --delay: 0.5s;
-}
-.report .award:nth-child(4) {
-  --delay: 0.75s;
-}
-.report .award:nth-child(5) {
-  --delay: 1s;
-}
-.report .award:nth-child(6) {
-  --delay: 1.25s;
-}
-.report .award::after {
-  animation-delay: calc(0.7s + var(--delay, 0s));
+.report .award strong {
+  top: 30px;
+  font-size: 15px;
 }
 @keyframes shine {
   from {
