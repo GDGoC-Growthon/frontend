@@ -16,6 +16,14 @@ export function NotificationGuide({
   close: () => void
   allow: () => void
 }) {
+  const [stillBlocked, setStillBlocked] = useState(false)
+  function confirm() {
+    if (blocked && !notificationsEnabled()) {
+      setStillBlocked(true)
+      return
+    }
+    allow()
+  }
   return (
     <Panel
       tone={overBoard ? 'clear' : undefined}
@@ -38,6 +46,11 @@ export function NotificationGuide({
                 '이 브라우저에서는 알림을 지원하지 않아요.'
               )}
             </p>
+            {stillBlocked && (
+              <p role="alert" className="text-alert mt-5 text-[20px] font-bold">
+                아직 알림이 꺼져 있어요. 사이트의 알림 권한을 확인해 주세요.
+              </p>
+            )}
           </>
         ) : (
           <>
@@ -56,7 +69,8 @@ export function NotificationGuide({
         cancel={blocked ? '다음에 할게요' : '괜찮아요'}
         confirm={blocked ? '켰어요' : '켤게요'}
         onCancel={close}
-        onConfirm={allow}
+        disabled={blocked && !('Notification' in window)}
+        onConfirm={confirm}
       />
     </Panel>
   )

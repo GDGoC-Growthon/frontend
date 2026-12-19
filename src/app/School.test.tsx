@@ -178,6 +178,8 @@ it('알림을 차단한 뒤 게시판의 직접 허용 안내에서 권한 변�
     click('알림 켜고 도전하기')
   })
   expect(screen.getByRole('dialog', { name: '알림이 차단되어 있어요' })).toBeDefined()
+  click('켰어요')
+  expect(screen.getByRole('alert').textContent).toContain('아직 알림이 꺼져 있어요')
   notification.permission = 'granted'
   fireEvent.focus(window)
   expect(screen.queryByRole('button', { name: '잠긴 게시판' })).toBeNull()
