@@ -244,7 +244,7 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
         >
           {status === 'approved' ? (
             <img
-              className="stamp absolute -inset-0.5 w-[110px] max-w-none"
+              className="stamp absolute -inset-[5px] w-[116px] max-w-none"
               src="/art/stamp.svg"
               alt="입학 승인"
             />
