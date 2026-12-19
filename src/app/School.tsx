@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Student } from '../features/admission/accounts'
+import { Classroom } from '../features/classroom/Classroom'
+import { Controls } from '../features/classroom/Controls'
+import { Board, Pinned } from '../features/records/Board'
+import { GoalForm } from '../features/records/GoalForm'
+import { Report } from '../features/records/Report'
+import { dateKey, load, save, total, updateBook } from '../features/records/records'
+import { Setup } from '../features/schedule/Setup'
+import { TimetableDialog } from '../features/schedule/Timetable'
+import { Attendance } from '../features/session/Attendance'
+import { Choices, Quit } from '../features/session/Choices'
+import { notificationsEnabled } from '../features/session/notifications'
+import { enableSound } from '../features/session/sound'
+import { useSession } from '../features/session/useSession'
+
+type Dialog = 'board' | 'goal' | 'timetable' | 'quit'
+export function School({ student, exit }: { student: Student; exit: () => void }) {
+  const [date] = useState(() => dateKey())
+  const [base, setBase] = useState(() => load(student))
+  const [computer, setComputer] = useState(false)
+  const [alerts, setAlerts] = useState(notificationsEnabled)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef<number>(0)
+  const { session: s, dispatch } = useSession(student.name, computer, base.streak)
+  const [overlay, setOverlay] = useState<{ dialog: Dialog; phase: typeof s.phase }>()
+  const modal = overlay?.phase === s.phase && !s.interruption ? overlay.dialog : undefined
+  const book = updateBook(base, s, date, alerts)
+  const day = book.days[date]
+  const prior = base.days[date]?.periods ?? 0
+  useEffect(() => {
+    save(book)
+  }, [book])
+  useEffect(() => {
+    const refresh = () => setAlerts(notificationsEnabled())
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      clearTimeout(toastTimer.current)
+    }
+  }, [])
+  function open(dialog: Dialog) {
+    setOverlay({ dialog, phase: s.phase })
+  }
+  function cancel() {
+    setOverlay(undefined)
+  }
+  function announce(message: string) {
+    setToast(message)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(''), 2300)
+  }
+  function toggle() {
+    announce(computer ? '필기공부 모드: 화면 이탈 검사' : '컴퓨터 공부 모드: 랜덤 호명 검사')
+    setComputer(!computer)
+  }
+  return (
+    <Classroom s={s} prior={prior} book={book} open={open}>
+      {s.phase === 'setup' && (
+        <Setup
+          start={(minutes) => {
+            enableSound()
+            setAlerts(notificationsEnabled())
+            dispatch({ type: 'start', minutes })
+          }}
+        />
+      )}
+      {(s.phase === 'class' || s.phase === 'break') && (
+        <>
+          <Controls
+            session={s}
+            computer={computer}
+            toggle={toggle}
+            leave={() => dispatch({ type: 'leave' })}
+            quit={() => open('quit')}
+          />
+          <Pinned book={book} date={date} />
+        </>
+      )}
+      {toast && (
+        <p
+          role="status"
+          className="card absolute inset-x-[680px] top-6 grid h-[70px] place-items-center text-2xl font-bold"
+        >
+          {toast}
+        </p>
+      )}
+      <Attendance session={s} name={student.name} resume={() => dispatch({ type: 'resume' })} />
+      <Choices session={s} name={student.name} dispatch={dispatch} />
+      {modal === 'quit' && (
+        <Quit
+          optional={s.optional}
+          cancel={cancel}
+          confirm={() => dispatch({ type: 'go', phase: s.optional ? 'closing' : 'early' })}
+        />
+      )}
+      {modal === 'goal' && (
+        <GoalForm
+          goal={book.goal}
+          cancel={cancel}
+          save={(goal) => {
+            setBase({ ...base, goal })
+            cancel()
+          }}
+        />
+      )}
+      {modal === 'timetable' && (
+        <TimetableDialog session={s} today={day.seconds} total={total(book)} onCancel={cancel} />
+      )}
+      {modal === 'board' && (
+        <Board
+          book={book}
+          date={date}
+          close={cancel}
+          change={(patch) => setBase({ ...base, ...patch })}
+          enable={() => {
+            setAlerts(true)
+            announce('알림 켜짐')
+          }}
+        />
+      )}
+      {(s.phase === 'early' || s.phase === 'report') && (
+        <Report early={s.phase === 'early'} name={student.name} date={date} day={day} exit={exit} />
+      )}
+    </Classroom>
+  )
+}
