@@ -1,0 +1,162 @@
+export type Minutes = 25 | 50
+export type Phase =
+  | 'setup'
+  | 'ready'
+  | 'class'
+  | 'finished'
+  | 'break'
+  | 'lunch'
+  | 'meal'
+  | 'nap'
+  | 'overslept'
+  | 'extra'
+  | 'closing'
+  | 'report'
+  | 'early'
+export type Interruption = 'away' | 'late' | 'caught' | 'warning' | 'copy' | 'rollCall'
+export type Session = {
+  phase: Phase
+  preset: Minutes
+  minutes: Minutes
+  optional: boolean
+  elapsed: number
+  studied: number
+  completed: number
+  cleanStreak: number
+  warnings: number
+  warnedThisClass: boolean
+  passesUsed: number
+  interruption?: Interruption
+  pausedFor: number
+}
+export function initialSession(cleanStreak = 0): Session {
+  return {
+    phase: 'setup',
+    preset: 50,
+    minutes: 50,
+    optional: false,
+    elapsed: 0,
+    studied: 0,
+    completed: 0,
+    cleanStreak,
+    warnings: 0,
+    warnedThisClass: false,
+    passesUsed: 0,
+    pausedFor: 0,
+  }
+}
+export const duration = (s: Session) => s.minutes * 60
+export const breakLength = (s: Session) => duration(s) / 5
+export const canLeave = (s: Session) =>
+  s.phase === 'class' &&
+  s.completed >= 1 &&
+  s.passesUsed < Math.floor(s.completed) &&
+  !s.interruption
+export const alarmNumber = (s: Session) => Math.max(0, Math.floor((s.elapsed - 1200) / 60) + 1)
+export function clock(seconds: number) {
+  const n = Math.max(0, seconds)
+  return [Math.floor(n / 60), n % 60].map((part) => String(part).padStart(2, '0')).join(':')
+}
+export function studyTime(seconds: number) {
+  return Math.floor(seconds / 3600) + '시간 ' + (Math.floor(seconds / 60) % 60) + '분'
+}
+
+type Action =
+  | { type: 'tick'; seconds: number }
+  | { type: 'start' | 'extend'; minutes: Minutes }
+  | { type: 'go'; phase: 'extra' | 'meal' | 'nap' | 'closing' | 'early' }
+  | { type: 'leave' | 'resume' | 'caught' | 'check' | 'missed' }
+
+function change(s: Session, phase: Phase): Session {
+  return { ...s, phase, elapsed: 0, interruption: undefined, pausedFor: 0 }
+}
+function pause(s: Session, interruption?: Interruption): Session {
+  return { ...s, interruption, pausedFor: 0 }
+}
+function warn(s: Session, late = false): Session {
+  return pause(
+    { ...s, warnings: s.warnings + 1, warnedThisClass: true, cleanStreak: 0 },
+    late ? 'late' : s.warnings ? 'copy' : 'warning',
+  )
+}
+
+// Advance across timed transitions even after a background tab was throttled.
+// Stop at decisions, which always require the student's input.
+function advance(s: Session, seconds: number): Session {
+  if (seconds <= 0) return s
+  if (s.interruption) {
+    const pausedFor = s.pausedFor + seconds
+    switch (s.interruption) {
+      case 'away':
+        return pausedFor >= 300 ? warn(s, true) : { ...s, pausedFor }
+      case 'caught':
+        return pausedFor >= 2 ? warn(s) : { ...s, pausedFor }
+      case 'late':
+      case 'warning':
+        return pausedFor >= 3 ? pause(s) : { ...s, pausedFor }
+      default:
+        return s
+    }
+  }
+  const elapsed = s.elapsed + seconds
+  switch (s.phase) {
+    case 'class': {
+      const limit = duration(s)
+      const updated = { ...s, studied: s.studied + Math.min(seconds, limit - s.elapsed) }
+      if (elapsed < limit) return { ...updated, elapsed }
+      const finished = change(
+        {
+          ...updated,
+          completed: s.completed + s.minutes / 50,
+          cleanStreak: s.warnedThisClass ? 0 : s.cleanStreak + 1,
+        },
+        'finished',
+      )
+      return advance(finished, elapsed - limit)
+    }
+    case 'finished': {
+      const next = s.optional ? 'extra' : s.completed >= 2 ? 'lunch' : 'break'
+      return elapsed >= 4 ? advance(change(s, next), elapsed - 4) : { ...s, elapsed }
+    }
+    case 'break':
+      return elapsed >= breakLength(s)
+        ? advance(change(s, 'ready'), elapsed - breakLength(s))
+        : { ...s, elapsed }
+    case 'ready':
+      return elapsed >= 5
+        ? advance(change({ ...s, warnedThisClass: false }, 'class'), elapsed - 5)
+        : { ...s, elapsed }
+    case 'nap':
+      return elapsed >= 1380 ? change(s, 'overslept') : { ...s, elapsed }
+    case 'meal':
+      return { ...s, elapsed }
+    case 'closing':
+      return elapsed >= 3 ? change(s, 'report') : { ...s, elapsed }
+    default:
+      return s
+  }
+}
+
+export function sessionReducer(s: Session, action: Action): Session {
+  switch (action.type) {
+    case 'start':
+      return change({ ...s, preset: action.minutes, minutes: action.minutes }, 'ready')
+    case 'tick':
+      return advance(s, action.seconds)
+    case 'go':
+      return change(s, action.phase)
+    case 'extend':
+      return change({ ...s, optional: true, minutes: action.minutes }, 'break')
+    case 'leave':
+      return canLeave(s) ? pause({ ...s, passesUsed: s.passesUsed + 1 }, 'away') : s
+    case 'resume':
+      return pause(s)
+    case 'caught':
+    case 'check':
+    case 'missed':
+      if (s.phase !== 'class' || s.interruption) return s
+      return action.type === 'missed'
+        ? warn(s)
+        : pause(s, action.type === 'caught' ? 'caught' : 'rollCall')
+  }
+}
