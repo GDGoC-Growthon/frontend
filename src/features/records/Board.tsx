@@ -78,15 +78,17 @@ function Rankings({ book, date }: Props) {
 
 export function Board({ book, date, close, change, enable, toast }: BoardProps) {
   const [received, filter] = useState(false)
-  const [blocked, setBlocked] = useState(false)
+  const [permissionStep, setPermissionStep] = useState<'idle' | 'pending' | 'blocked'>('idle')
   const [shake, setShake] = useState(0)
   const locked = !book.participates
   const awards = earned(book, date)
   async function ask() {
-    if ((await requestAlerts()) === 'granted') {
+    setPermissionStep('pending')
+    const permission = await requestAlerts()
+    if (permission === 'granted') {
       enable()
-      setBlocked(false)
-    } else setBlocked(true)
+      setPermissionStep('idle')
+    } else setPermissionStep(permission === 'denied' ? 'blocked' : 'idle')
   }
   return (
     <>
@@ -184,8 +186,12 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                 <span className="text-paper mr-auto">
                   알림을 켜면 공부왕 랭킹과 도전과제에 참여할 수 있어요
                 </span>
-                <Button className="h-[52px] w-[196px] text-base" onClick={() => void ask()}>
-                  알림 켜고 도전하기
+                <Button
+                  disabled={permissionStep === 'pending'}
+                  className="h-[52px] w-[196px] text-base"
+                  onClick={() => void ask()}
+                >
+                  {permissionStep === 'pending' ? '알림 응답 대기 중' : '알림 켜고 도전하기'}
                 </Button>
               </div>
             </>
@@ -202,11 +208,11 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
           </p>
         )}
       </Modal>
-      {blocked && locked && (
+      {permissionStep === 'blocked' && locked && (
         <NotificationGuide
           overBoard
           blocked
-          close={() => setBlocked(false)}
+          close={() => setPermissionStep('idle')}
           allow={() => void ask()}
         />
       )}
