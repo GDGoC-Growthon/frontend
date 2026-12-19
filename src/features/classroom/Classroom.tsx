@@ -90,6 +90,7 @@ export function Classroom({ s, book, todayPeriods, open, children }: Props) {
   return (
     <div className="font-school">
       <img src="/art/room.svg" className="absolute inset-0" alt="뽀모고 교실" />
+      <img className="classroom-flag" alt="태극기" src="/art/taegeukgi.svg" />
       {text && (
         <div className="text-paper absolute top-[187px] left-[555px] w-[810px] text-center font-bold">
           <p className="text-[34px]">{text[0]}</p>
