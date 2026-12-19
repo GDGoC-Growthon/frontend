@@ -1,15 +1,15 @@
 import { expect, it } from 'vitest'
-import { duration, initialSession, type Session } from '../session/session'
+import { duration, readySeconds, initialSession, type Session } from '../session/session'
 import { step, teacherPose } from './motion'
 
 it('문턱부터 교탁까지 역주행이나 순간 이동 없이 입장한다', () => {
   const s: Session = { ...initialSession(), phase: 'ready' }
-  for (let frame = 1; frame <= 300; frame++) {
+  for (let frame = 1; frame <= readySeconds * 60; frame++) {
     const dx = teacherPose(s, (frame - 1) / 60).x - teacherPose(s, frame / 60).x
     expect(dx).toBeGreaterThanOrEqual(0)
-    expect(dx).toBeLessThan(5)
+    expect(dx).toBeLessThan(4.1)
   }
-  expect(teacherPose(s, 5)).toEqual(teacherPose({ ...s, phase: 'class' }, 0))
+  expect(teacherPose(s, readySeconds)).toEqual(teacherPose({ ...s, phase: 'class' }, 0))
 })
 it.each([25, 50] as const)('%i분 교시의 왕복과 퇴장을 끊김 없이 연결한다', (minutes) => {
   const s: Session = { ...initialSession(), phase: 'class', minutes }

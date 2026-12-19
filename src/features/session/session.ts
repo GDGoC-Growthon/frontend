@@ -46,6 +46,7 @@ export function initialSession(cleanStreak = 0): Session {
     pausedFor: 0,
   }
 }
+export const readySeconds = 6
 export const duration = (s: Session) => s.minutes * 60
 export const breakLength = (s: Session) => duration(s) / 5
 export const canLeave = (s: Session) =>
@@ -124,8 +125,8 @@ function advance(s: Session, seconds: number): Session {
         ? advance(change(s, 'ready'), elapsed - breakLength(s))
         : { ...s, elapsed }
     case 'ready':
-      return elapsed >= 5
-        ? advance(change({ ...s, warnedThisClass: false }, 'class'), elapsed - 5)
+      return elapsed >= readySeconds
+        ? advance(change({ ...s, warnedThisClass: false }, 'class'), elapsed - readySeconds)
         : { ...s, elapsed }
     case 'nap':
       return elapsed >= 1380 ? change(s, 'overslept') : { ...s, elapsed }

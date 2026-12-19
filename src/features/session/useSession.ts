@@ -4,6 +4,7 @@ import {
   breakLength,
   duration,
   initialSession,
+  readySeconds,
   sessionReducer,
   type Session,
 } from './session'
@@ -12,7 +13,7 @@ import { ring } from './sound'
 
 function chime(s: Session) {
   if (s.phase === 'nap') return alarmNumber(s)
-  if (s.phase === 'ready' && s.elapsed >= 3) return 'start'
+  if (s.phase === 'ready' && s.elapsed >= readySeconds - 2) return 'start'
   if (s.phase === 'finished') return 'finish'
   if (s.phase === 'break' && breakLength(s) - s.elapsed <= 30) return 'soon'
   return 0

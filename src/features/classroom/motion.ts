@@ -1,4 +1,4 @@
-import { duration, type Session } from '../session/session'
+import { duration, readySeconds, type Session } from '../session/session'
 
 const podium = 688
 const windowSide = 268
@@ -21,9 +21,14 @@ function stand(x: number, door: Door = 'closed'): Pose {
 function traverse(from: number, to: number, progress: number, steps: number): Pose {
   if (progress <= 0) return stand(from)
   if (progress >= 1) return stand(to)
-  const ramp = 0.65 / steps
+  const ramp = 0.75 / steps
   const start = Math.min(progress, 1 - progress)
-  const distance = (start < ramp ? (start * start) / (2 * ramp) : start - ramp / 2) / (1 - ramp)
+  // A cosine ramp brings speed and acceleration to zero at each endpoint.
+  const eased =
+    start < ramp
+      ? (start - (ramp * Math.sin((Math.PI * start) / ramp)) / Math.PI) / 2
+      : start - ramp / 2
+  const distance = eased / (1 - ramp)
   const fraction = progress < 0.5 ? distance : 1 - distance
   const x = from + (to - from) * fraction
   return {
@@ -41,22 +46,22 @@ function traverse(from: number, to: number, progress: number, steps: number): Po
 
 export function teacherPose(s: Session, time: number): Pose {
   if (s.phase === 'ready') {
-    const pose = traverse(outside, podium, (time - 0.28) / 4.64, 11)
-    pose.door = time < 0.1 || time > 1.75 ? 'closed' : time < 0.3 || time > 1.55 ? 'half' : 'open'
+    const pose = traverse(outside, podium, (time - 0.22) / (readySeconds - 0.34), 11)
+    pose.door = time < 0.1 || time > 2.05 ? 'closed' : time < 0.3 || time > 1.82 ? 'half' : 'open'
     return pose
   }
   if (s.phase === 'finished') {
-    const pose = traverse(doorway, outside, (time - 0.26) / 1.26, 2)
-    pose.door = time < 0.08 || time > 1.9 ? 'closed' : time < 0.32 || time > 1.68 ? 'half' : 'open'
+    const pose = traverse(doorway, outside, (time - 0.14) / 1.62, 2)
+    pose.door = time < 0.08 || time > 1.98 ? 'closed' : time < 0.32 || time > 1.8 ? 'half' : 'open'
     return pose
   }
   // Both lesson lengths contain an integral number of 25-second patrols.
   const remaining = duration(s) - time
-  if (remaining <= 6) return traverse(podium, doorway, (6 - remaining) / 5.35, 10)
+  if (remaining <= 7) return traverse(podium, doorway, (7 - remaining) / 6.55, 10)
   const beat = time % 25
   return beat < 12
-    ? traverse(podium, windowSide, (beat - 7) / 2.4, 4)
-    : traverse(windowSide, podium, (beat - 12) / 2.4, 4)
+    ? traverse(podium, windowSide, (beat - 7) / 3, 4)
+    : traverse(windowSide, podium, (beat - 12) / 3, 4)
 }
 
 export function step(cycle: number, length: number, strength: number) {

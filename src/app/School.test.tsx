@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { readySeconds } from '../features/session/session'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
 
@@ -40,14 +41,14 @@ afterEach(() => {
 
 it('휴식 중 게시판 고정과 타이틀 변경 후 단축 자율 학습을 마치고 종례 기록을 확인한다', () => {
   begin()
-  advance(5 + 3000 + 4)
+  advance(readySeconds + 3000 + 4)
   click('게시판')
   click('의자에 본드칠한 고정')
   click('받은 것')
   click('시작이 반이다 달기')
   click('◀ 쉬는 시간')
   expect(load(student)).toMatchObject({ title: 0, pinned: 3 })
-  advance(600 + 5)
+  advance(600 + readySeconds)
   click('화장실')
   advance(24)
   click('돌아왔어요')
@@ -56,7 +57,7 @@ it('휴식 중 게시판 고정과 타이틀 변경 후 단축 자율 학습을 
   advance(1200)
   click('일어났어요')
   fireEvent.click(screen.getByRole('button', { name: /짧게 한 교시/ }))
-  advance(300 + 5 + 1500 + 4)
+  advance(300 + readySeconds + 1500 + 4)
   fireEvent.click(screen.getByRole('button', { name: /하교하기/ }))
   advance(3)
   const report = within(screen.getByRole('dialog', { name: '오늘 하루 기록' }))
@@ -69,7 +70,7 @@ it('알림을 거절하면 게시판을 잠그고 시간표는 계속 제공한�
   vi.stubGlobal('Notification', { permission: 'denied' })
   begin()
   click('괜찮아요')
-  advance(3009)
+  advance(readySeconds + 3004)
   click('게시판')
   click('잠긴 게시판')
   expect(screen.getByRole('button', { name: '알림 켜고 도전하기' })).toBeDefined()
@@ -84,13 +85,13 @@ it('자정 전후로 공부 시간을 나눠 기록한다', () => {
   advance(1)
   advance(10)
   const { days } = load(student)
-  expect(days['2026-12-19'].seconds).toBe(9)
+  expect(days['2026-12-19'].seconds).toBe(14 - readySeconds)
   expect(days['2026-12-20'].seconds).toBe(11)
 })
 
 it('필기 모드에서 10초를 넘겨 이탈하면 첫 경고 후 두 번째에 깜지를 요구한다', () => {
   begin()
-  advance(5)
+  advance(readySeconds)
   function leaveFor(seconds: number) {
     vi.mocked(document.hasFocus).mockReturnValue(false)
     fireEvent.blur(window)
@@ -123,7 +124,7 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
   vi.stubGlobal('Notification', MockNotification)
   vi.spyOn(Math, 'random').mockReturnValue(0)
   begin()
-  advance(5)
+  advance(readySeconds)
   click('컴퓨터 공부 모드로 전환')
   vi.mocked(document.hasFocus).mockReturnValue(false)
   fireEvent.blur(window)
@@ -138,7 +139,7 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
 
 it('목표 입력을 검증하고 달력에서 다음 해 날짜를 골라 저장한다', () => {
   begin()
-  advance(3009)
+  advance(readySeconds + 3004)
   click('칠판 — 나의 목표')
   const field = screen.getByPlaceholderText('예) 수능')
   fireEvent.change(field, { target: { value: '가나다라마바사아자차카' } })
@@ -173,7 +174,7 @@ it('알림을 차단한 뒤 게시판의 직접 허용 안내에서 권한 변�
     click('켤게요')
   })
   click('다음에 할게요')
-  advance(3009)
+  advance(readySeconds + 3004)
   click('게시판')
   await act(async () => {
     click('알림 켜고 도전하기')
@@ -197,7 +198,7 @@ it('컴퓨터 공부 모드에서 알림 없이 호명하면 화면 응답으로
   vi.spyOn(Math, 'random').mockReturnValue(0)
   begin()
   click('괜찮아요')
-  advance(5)
+  advance(readySeconds)
   click('컴퓨터 공부 모드로 전환')
   vi.mocked(document.hasFocus).mockReturnValue(false)
   fireEvent.blur(window)
@@ -231,10 +232,10 @@ it('세 번째 알람을 놓치면 낮잠을 종료하고 기록의 상장을 �
 
 it('재등교 시 현재 시간표는 첫 교시로 시작하고 오늘 공부 시간은 유지한다', () => {
   begin()
-  advance(3009)
+  advance(readySeconds + 3004)
   cleanup()
   begin()
-  advance(5)
+  advance(readySeconds)
   expect(screen.getByText('1교시 · 공부 중')).toBeDefined()
   advance(3004)
   click('시간표')
@@ -244,8 +245,8 @@ it('재등교 시 현재 시간표는 첫 교시로 시작하고 오늘 공부 �
 })
 
 it.each([
-  [128, '47:57'],
-  [3039, '09:30'],
+  [readySeconds + 123, '47:57'],
+  [readySeconds + 3034, '09:30'],
 ] as const)('수업 또는 휴식 중 %i초에 조퇴하면 시계를 그대로 유지한다', (seconds, remaining) => {
   begin()
   advance(seconds)
@@ -269,7 +270,7 @@ it('권한 요청 대기 중에도 시작하고 늦게 응답이 와도 수업�
   begin()
   click('켤게요')
   click('알림 없이 시작')
-  advance(65)
+  advance(readySeconds + 60)
   await act(async () => {
     resolve('granted')
     await request
@@ -283,7 +284,7 @@ it('게시판에서 권한 요청이 진행되는 동안 중복 클릭을 막고
   vi.stubGlobal('Notification', { permission: 'default', requestPermission })
   begin()
   click('괜찮아요')
-  advance(3009)
+  advance(readySeconds + 3004)
   click('게시판')
   click('알림 켜고 도전하기')
   const pending = screen.getByRole('button', { name: '알림 응답 대기 중' })

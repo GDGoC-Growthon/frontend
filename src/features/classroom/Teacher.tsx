@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Attendance } from '../session/Attendance'
-import type { Session } from '../session/session'
+import { readySeconds, type Session } from '../session/session'
 import { step, teacherPose, type Pose } from './motion'
 
 type Stride = NonNullable<Pose['stride']>
@@ -34,8 +34,8 @@ function Leg({ stride, hip, near = false }: { stride: Stride; hip: number; near?
 
 function WalkingTeacher({ stride }: { stride: Stride }) {
   const swing = Math.cos(stride.cycle * 2 * Math.PI)
-  const bob = 13 * swing * swing
-  const arm = 26 * swing * stride.strength
+  const bob = 10 * swing * swing
+  const arm = 23 * swing * stride.strength
   return (
     <svg
       className="absolute bottom-[-13px] left-[-105px] h-[350px] w-[210px]"
@@ -112,7 +112,8 @@ function usePose(session: Session) {
     let frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
   }, [session, phase, elapsed, interruption, reduced])
-  if (reduced) return teacherPose(session, phase === 'finished' ? 2 : phase === 'ready' ? 5 : 0)
+  if (reduced)
+    return teacherPose(session, phase === 'finished' ? 2 : phase === 'ready' ? readySeconds : 0)
   const time =
     sample.phase === phase && Math.abs(sample.time - elapsed) < 1.5 ? sample.time : elapsed
   return teacherPose(session, time)

@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { alarmNumber, canLeave, initialSession, sessionReducer, type Session } from './session'
+import {
+  alarmNumber,
+  readySeconds,
+  canLeave,
+  initialSession,
+  sessionReducer,
+  type Session,
+} from './session'
 
 const tick = (s: Session, seconds: number) => sessionReducer(s, { type: 'tick', seconds })
 const start = (minutes: 25 | 50) =>
-  tick(sessionReducer(initialSession(), { type: 'start', minutes }), 5)
+  tick(sessionReducer(initialSession(), { type: 'start', minutes }), readySeconds)
 
 describe('정규 시간표', () => {
   it.each([25, 50] as const)('%i분 프리셋은 총 100분을 공부하면 점심이 된다', (minutes) => {
@@ -15,7 +22,7 @@ describe('정규 시간표', () => {
       s = tick(s, 4)
       if (i < 100 / minutes) {
         expect(s.phase).toBe('break')
-        s = tick(s, minutes * 12 + 5)
+        s = tick(s, minutes * 12 + readySeconds)
       }
     }
     expect(s.phase).toBe('lunch')
@@ -27,13 +34,13 @@ describe('정규 시간표', () => {
   it('자율 단축 교시 전에는 5분 쉬고 끝나면 다시 자율 선택', () => {
     const s = sessionReducer(tick(start(50), 8000), { type: 'extend', minutes: 25 })
     expect(tick(s, 299).phase).toBe('break')
-    expect(tick(s, 300 + 5 + 1500 + 4)).toMatchObject({ phase: 'extra', completed: 2.5 })
+    expect(tick(s, 300 + readySeconds + 1500 + 4)).toMatchObject({ phase: 'extra', completed: 2.5 })
   })
 })
 describe('검사와 휴식', () => {
   it('첫 교시 잠금, 5분 초과 경고, 자리 비움 시간 제외', () => {
     expect(canLeave(start(50))).toBe(false)
-    const s = tick(start(50), 3000 + 4 + 600 + 5)
+    const s = tick(start(50), 3000 + 4 + 600 + readySeconds)
     expect(canLeave(s)).toBe(true)
     const late = tick(sessionReducer(s, { type: 'leave' }), 300)
     expect(late).toMatchObject({ studied: 3000, interruption: 'late', warnings: 1 })
