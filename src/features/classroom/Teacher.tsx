@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Attendance } from '../session/Attendance'
 import { readySeconds, type Session } from '../session/session'
+import { TurningTeacher } from './TurningTeacher'
 import { step, teacherPose, type Pose } from './motion'
 
 type Stride = NonNullable<Pose['stride']>
@@ -140,13 +141,11 @@ export function Teacher({
           />
         )}
         <div className="absolute" style={{ transform: `translate3d(${x}px,${floor}px,0)` }}>
-          {stride && !session.interruption ? (
+          {stride && stride.turn === 1 && !session.interruption ? (
             <WalkingTeacher stride={stride} />
           ) : (
-            <img
-              src="/art/teacher.svg"
-              alt=""
-              className="absolute bottom-0 -left-[60px] w-[120px] max-w-none"
+            <TurningTeacher
+              turn={session.interruption || !stride ? 0 : stride.turn * stride.direction}
             />
           )}
         </div>

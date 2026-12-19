@@ -10,7 +10,7 @@ export interface Pose {
   x: number
   floor: number
   door: Door
-  stride?: { direction: 1 | -1; cycle: number; length: number; strength: number }
+  stride?: { direction: 1 | -1; cycle: number; length: number; strength: number; turn: number }
 }
 
 function stand(x: number, door: Door = 'closed'): Pose {
@@ -39,6 +39,8 @@ function traverse(from: number, to: number, progress: number, steps: number): Po
       direction: to < from ? 1 : -1,
       cycle: (0.25 + (fraction * steps) / 2) % 1,
       length: Math.abs(to - from) / steps,
+      // Let the head lead while the feet are still close together.
+      turn: Math.min(1, (start * steps) / 0.44),
       strength: Math.min(1, distance * steps * 2),
     },
   }
@@ -68,7 +70,11 @@ export function step(cycle: number, length: number, strength: number) {
   const swing = cycle > 0.5
   const t = swing ? (cycle - 0.5) * 2 : cycle * 2
   // The supporting foot travels backwards at the same rate as the body moves forward.
-  const offset = swing ? Math.cos(Math.PI * t) / 2 : t - 0.5
-  const lift = swing ? Math.sin(Math.PI * t) * (23 - 8 * t) * strength : 0
-  return { x: offset * length, lift, angle: swing ? -24 * Math.sin(Math.PI * 2 * t) * strength : 0 }
+  const offset = swing ? 0.5 + t - 2 * t * t * (3 - 2 * t) : t - 0.5
+  const lift = swing ? Math.sin(Math.PI * t) ** 2 * (23 - 8 * t) * strength : 0
+  return {
+    x: offset * length,
+    lift,
+    angle: swing ? -24 * Math.sin(Math.PI * 2 * t) * Math.sin(Math.PI * t) * strength : 0,
+  }
 }

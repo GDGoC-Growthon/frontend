@@ -25,3 +25,18 @@ it('발이 닿아 있는 동안 바닥 기준 발 위치가 유지된다', () =>
     expect(foot.lift).toBe(0)
   }
 })
+
+it('창가에서 정면으로 멈췄다가 반대편을 바라보며 출발한다', () => {
+  const s: Session = { ...initialSession(), phase: 'class' }
+  const facing = (time: number) => {
+    const { stride } = teacherPose(s, time)
+    return stride ? stride.direction * stride.turn : 0
+  }
+  expect(facing(9.5)).toBe(1)
+  expect(facing(9.8)).toBeCloseTo(0.61, 2)
+  expect(facing(10)).toBe(0)
+  expect(facing(12)).toBe(0)
+  expect(facing(12.2)).toBeCloseTo(-0.61, 2)
+  expect(facing(12.5)).toBe(-1)
+  expect(teacherPose(s, 9.9).x).toBeCloseTo(teacherPose(s, 12.1).x)
+})
