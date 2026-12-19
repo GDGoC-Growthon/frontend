@@ -1,0 +1,272 @@
+import { useEffect, useState } from 'react'
+import { Button } from '../../shared/Button'
+import { Modal } from '../../shared/Modal'
+import { enroll, login, validate, type Application, type Student } from './accounts'
+import './admission.css'
+
+type Props = { onEnter: (student: Student) => void }
+type Step = 'gate' | 'login' | 'application'
+
+export function Admission({ onEnter }: Props) {
+  const [step, setStep] = useState<Step>('gate')
+  const [student, setStudent] = useState<Student>()
+  if (student) return <Stairs student={student} onEnter={onEnter} />
+  return (
+    <>
+      <img className="size-full" src="/art/gate.svg" alt="벚나무가 핀 뽀모고등학교 정문" />
+      {step === 'gate' && (
+        <>
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            {Array.from({ length: 18 }, (_, i) => (
+              <img
+                key={i}
+                src="/art/petal.svg"
+                alt=""
+                className="petal"
+                style={{
+                  left: (i % 2 ? 1480 : 0) + ((i * 157) % 410),
+                  animationDelay: -i * 1.37 + 's',
+                  animationDuration: 7 + (i % 5) + 's',
+                }}
+              />
+            ))}
+          </div>
+          <h1 className="absolute top-[21px] left-[747px] drop-shadow-[2px_6px_0_#2e1f14bf]">
+            <img src="/art/title.svg" width="429" alt="뽀모고" />
+          </h1>
+          <button
+            onClick={() => setStep('login')}
+            className="absolute top-[899px] left-[760px] drop-shadow-[2px_4px_0_#2e1f14bf]"
+          >
+            <img src="/art/enter.svg" width="400" alt="등교하기" />
+          </button>
+        </>
+      )}
+      {step === 'login' && (
+        <Login
+          onEnter={setStudent}
+          back={() => setStep('gate')}
+          apply={() => setStep('application')}
+        />
+      )}
+      {step === 'application' && (
+        <ApplicationForm onEnter={setStudent} back={() => setStep('login')} />
+      )}
+    </>
+  )
+}
+
+const loginFields = [
+  {
+    key: 'id',
+    label: '아이디',
+    hint: '가입할 때 사용한 아이디를 입력해 주세요.',
+    error: '없는 아이디입니다',
+  },
+  {
+    key: 'password',
+    label: '비밀번호',
+    hint: '영문 대소문자를 구분해 주세요.',
+    error: '비밀번호가 틀렸습니다',
+  },
+] as const
+const storageError =
+  '이 브라우저에서 저장할 수 없어요. localhost 또는 HTTPS로 접속하고 사이트 저장 권한을 확인해 주세요.'
+
+function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () => void }) {
+  const [form, setForm] = useState({ id: '', password: '' })
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  async function submit() {
+    setBusy(true)
+    try {
+      const result = await login(form.id, form.password)
+      if (typeof result === 'string') {
+        setError(result)
+        setForm({ ...form, password: '' })
+      } else onEnter(result)
+    } catch {
+      setError('storage')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal label="학생증 검사" onCancel={back}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+        className="card h-[508px] w-[520px] overflow-hidden"
+      >
+        <h2 className="bg-pine text-paper grid h-[68px] place-items-center text-[28px] font-bold">
+          학생증 · 뽀모고등학교
+        </h2>
+        <div className="px-9 pt-7">
+          {loginFields.map(({ key, label, hint, error: message }) => (
+            <label key={key} className="block h-[130px] text-[20px] font-bold">
+              {label}
+              <input
+                className="field my-2 block h-14 w-full"
+                autoComplete={key === 'id' ? 'username' : 'current-password'}
+                type={key === 'id' ? 'text' : 'password'}
+                value={form[key]}
+                aria-invalid={error === key}
+                onChange={(e) => {
+                  setForm({ ...form, [key]: e.target.value })
+                  setError(undefined)
+                }}
+              />
+              <span
+                className={`-mt-1 ml-1 block text-[18px] font-medium ${error === key ? 'text-alert' : 'text-[#526352]'}`}
+              >
+                {error === key ? message : hint}
+              </span>
+            </label>
+          ))}
+          <div className="-mt-2 flex justify-end">
+            <Button onClick={apply} className="h-[38px] w-[140px] text-[16px]">
+              신입생이에요
+            </Button>
+          </div>
+          <Button
+            type="submit"
+            className="mt-[14px] h-16 w-full text-[24px]"
+            primary
+            disabled={busy || !form.id || !form.password}
+          >
+            확인
+          </Button>
+        </div>
+      </form>
+      {error === 'storage' && (
+        <p role="alert" className="bg-paper text-alert absolute top-[820px] p-4 text-xl">
+          {storageError}
+        </p>
+      )}
+    </Modal>
+  )
+}
+
+const fields = [
+  ['name', '성명', '이름을 입력해 주세요.', 'name'],
+  ['id', '아이디', '영문 소문자와 숫자 사용 · 최대 20자', 'username'],
+  ['password', '비밀번호', '8~16자 · 영문, 숫자, 특수문자 조합', 'new-password'],
+] as const
+
+function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
+  const [form, setForm] = useState<Application>({ name: '', id: '', password: '' })
+  const [touched, setTouched] = useState<Partial<Record<keyof Application, boolean>>>({})
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'approved'>('idle')
+  const errors = validate(form)
+  async function submit() {
+    setStatus('saving')
+    try {
+      const result = await enroll(form)
+      if (!result) {
+        setStatus('idle')
+        return
+      }
+      setStatus('approved')
+      window.setTimeout(() => onEnter(result), 900)
+    } catch {
+      setStatus('error')
+    }
+  }
+  const busy = status === 'approved' || status === 'saving'
+  return (
+    <Modal label="입학 신청서" onCancel={busy ? undefined : back}>
+      <form
+        className="absolute inset-0"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <img className="size-full" src="/art/application.svg" alt="입학신청서" />
+        <button
+          disabled={busy}
+          type="button"
+          onClick={back}
+          className="absolute top-14 left-[60px]"
+        >
+          <img width="72" src="/art/back.svg" alt="뒤로가기" />
+        </button>
+        {fields.map(([key, label, hint, autoComplete], i) => {
+          const error = touched[key] && errors[key]
+          return (
+            <label
+              key={key}
+              className="absolute left-[726px] w-[616px]"
+              style={{ top: 417 + i * 128 }}
+            >
+              <input
+                aria-label={label}
+                autoComplete={autoComplete}
+                disabled={busy}
+                aria-invalid={!!error}
+                className="field aria-invalid:border-alert h-[62px] w-full pr-16"
+                type={key === 'password' ? 'password' : 'text'}
+                value={form[key]}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                onFocus={() => setTouched({ ...touched, [key]: false })}
+                onBlur={() => setTouched({ ...touched, [key]: true })}
+              />
+              {!errors[key] && (
+                <span className="text-pine absolute top-2 right-4 text-4xl font-bold">○</span>
+              )}
+              <span
+                className={`block pt-2 pl-1 text-[17px] font-medium ${error ? 'text-alert' : 'text-[#526352]'}`}
+              >
+                {error || hint}
+              </span>
+            </label>
+          )
+        })}
+        {status === 'error' && (
+          <p
+            role="alert"
+            className="bg-paper text-alert absolute top-[800px] left-[550px] p-4 text-xl"
+          >
+            {storageError}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy || Object.values(errors).some(Boolean)}
+          className="bg-pine text-paper absolute top-[247px] left-[1247px] size-[110px] rounded-full text-[28px] font-bold disabled:bg-[#f6ebd5] disabled:text-[#877966]"
+        >
+          {status === 'approved' ? (
+            <img className="stamp" src="/art/stamp.svg" alt="입학 승인" />
+          ) : (
+            '제출'
+          )}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
+function Stairs({ student, onEnter }: Props & { student: Student }) {
+  useEffect(() => {
+    const timer = setTimeout(() => onEnter(student), 2400)
+    return () => clearTimeout(timer)
+  }, [onEnter, student])
+  return (
+    <div className="grid size-full place-items-center bg-black">
+      {Array.from({ length: 8 }, (_, i) => (
+        <img
+          className="stair absolute h-full"
+          key={i}
+          style={{ animationDelay: i * 150 + 'ms' }}
+          src={`/art/stairs-${i}.svg`}
+          alt=""
+        />
+      ))}
+      <p role="status" className="text-paper absolute top-[922px] text-[40px] font-bold">
+        로딩 중...
+      </p>
+    </div>
+  )
+}

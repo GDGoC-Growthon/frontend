@@ -1,0 +1,50 @@
+.petal {
+  position: absolute;
+  top: -25px;
+  width: 32px;
+  animation: drift linear infinite;
+}
+@keyframes drift {
+  0% {
+    transform: translate(0, 0) rotate(20deg);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-128px, 550px) rotate(200deg);
+  }
+  100% {
+    transform: translate(96px, 1100px) rotate(410deg);
+    opacity: 0;
+  }
+}
+.stamp {
+  animation: stamp 0.32s ease-out;
+}
+@keyframes stamp {
+  from {
+    transform: scale(2.8) rotate(-10deg);
+    opacity: 0;
+  }
+}
+.stair {
+  opacity: 0;
+  animation: climb 1.2s steps(1) infinite;
+}
+@keyframes climb {
+  0% {
+    opacity: 1;
+  }
+  12.5%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stair:first-child {
+    opacity: 1;
+  }
+}
