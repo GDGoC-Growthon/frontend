@@ -15,7 +15,9 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
     const taps = new Map<string, number>()
     let frame = 0
     let last = 0
+    let pendingDialog: ClassroomDialog | undefined
     function stop() {
+      pendingDialog = undefined
       held.clear()
       taps.clear()
       cancelAnimationFrame(frame)
@@ -47,6 +49,7 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
     }
     function keyDown(event: KeyboardEvent) {
       if (
+        pendingDialog ||
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
@@ -65,14 +68,13 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
         if (!current) return
         const action = nearbyAction(current)
         if (action) {
-          // The goal dialog focuses its text field during this keydown.
           event.preventDefault()
           stop()
           if (action === 'seat') {
             position.current = { ...current, seatMotion: 'sit' }
             last = performance.now()
             frame = requestAnimationFrame(update)
-          } else interact(action)
+          } else pendingDialog = action
         }
         return
       }
@@ -87,6 +89,12 @@ export function useWalking(enabled: boolean, open: (dialog: ClassroomDialog) => 
     }
     function keyUp(event: KeyboardEvent) {
       held.delete(event.code)
+      // Wait for release so the opening key cannot type into the focused goal field.
+      if (event.code === 'KeyE' && pendingDialog) {
+        const dialog = pendingDialog
+        pendingDialog = undefined
+        interact(dialog)
+      }
     }
     window.addEventListener('keydown', keyDown)
     window.addEventListener('keyup', keyUp)
