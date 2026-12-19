@@ -320,3 +320,39 @@ it.each([25, 50] as const)(
     expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
   },
 )
+
+it('쉬는 시간에만 걸을 수 있고 E로 게시판을 열었다가 다음 수업에는 착석한다', () => {
+  const player = () => screen.queryByRole('img', { name: '김뽀모 캐릭터' })
+  function hold(code: string, ms: number) {
+    fireEvent.keyDown(window, { code })
+    act(() => vi.advanceTimersByTime(ms))
+    fireEvent.keyUp(window, { code })
+    act(() => vi.advanceTimersByTime(160))
+  }
+  begin()
+  advance(readySeconds)
+  hold('KeyW', 200)
+  expect(player()).toBeNull()
+  click('수업 넘기기')
+  advance(4)
+  hold('KeyW', 2400)
+  expect(player()).not.toBeNull()
+  fireEvent.keyDown(window, { code: 'KeyE' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  hold('KeyD', 3000)
+  const here = player()?.style.transform
+  fireEvent.keyDown(window, { code: 'KeyE' })
+  expect(screen.getByRole('dialog', { name: '게시판' })).toBeDefined()
+  hold('KeyA', 500)
+  click('◀ 쉬는 시간')
+  expect(player()?.style.transform).toBe(here)
+  fireEvent.keyDown(window, { code: 'KeyA' })
+  act(() => vi.advanceTimersByTime(200))
+  fireEvent.blur(window)
+  const stopped = player()?.style.transform
+  expect(stopped).not.toBe(here)
+  act(() => vi.advanceTimersByTime(500))
+  expect(player()?.style.transform).toBe(stopped)
+  click('휴식 넘기기')
+  expect(player()).toBeNull()
+})
