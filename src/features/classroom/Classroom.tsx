@@ -12,6 +12,7 @@ type Props = {
   book: RecordBook
   resume: () => void
   todayPeriods: number
+  canWalk: boolean
   open: (name: 'board' | 'goal' | 'timetable') => void
   children: ReactNode
 }
@@ -48,7 +49,7 @@ function chalk(s: Session) {
   }
 }
 
-export function Classroom({ s, book, todayPeriods, open, children, resume }: Props) {
+export function Classroom({ s, book, todayPeriods, canWalk, open, children, resume }: Props) {
   const text = chalk(s)
   const [minutes, seconds] = text?.[1]?.split(':') ?? []
   const free = s.phase === 'break' || s.phase === 'meal'
@@ -120,7 +121,12 @@ export function Classroom({ s, book, todayPeriods, open, children, resume }: Pro
           alt=""
         />
       )}
-      <Students book={book} />
+      <Students
+        key={s.phase + s.completed}
+        book={book}
+        enabled={canWalk}
+        openBoard={() => open('board')}
+      />
       {s.phase === 'ready' && !book.participates && (
         <img className="absolute inset-0" src="/art/muted.svg" alt="알림 꺼짐" />
       )}

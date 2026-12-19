@@ -82,6 +82,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
     <Classroom
       resume={() => dispatch({ type: 'resume' })}
       s={scene}
+      canWalk={s.phase === 'break' && !modal}
       todayPeriods={day.periods}
       book={book}
       open={open}

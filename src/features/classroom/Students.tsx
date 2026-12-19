@@ -1,4 +1,7 @@
 import { challenges, type RecordBook } from '../records/records'
+import { WalkingStudent } from './WalkingStudent'
+import { byBoard, frontWall } from './movement'
+import { useWalking } from './useWalking'
 
 type Student = Pick<RecordBook, 'name' | 'title'>
 
@@ -16,15 +19,75 @@ function NameTag({ name, title }: Student) {
   )
 }
 
-export function Students({ book }: { book: Student }) {
+interface Props {
+  book: Student
+  enabled: boolean
+  openBoard: () => void
+}
+
+export function Students({ book, enabled, openBoard }: Props) {
+  const { player, walking } = useWalking(enabled, openBoard)
+  const near = player && byBoard(player)
+  const scale = player ? 0.64 + (player.y - frontWall) * 0.0009 : 1
+  const tagX = player?.x ?? 867
+  const tagY = player ? player.y - 385 * scale : 666
+  const overTimer = tagX > 695 && tagX < 1225 && tagY < 460
   return (
-    <div className="pointer-events-none absolute inset-0">
+    <div className="pointer-events-none absolute inset-0 isolate">
+      {player && (
+        <div
+          role="img"
+          aria-label={book.name + ' 캐릭터'}
+          className="absolute"
+          style={{
+            transform: `translate3d(${player.x}px,${player.y}px,0) scale(${scale})`,
+            zIndex: player.leavingSeat ? 1 : 0,
+          }}
+        >
+          <WalkingStudent
+            player={near && !walking ? { ...player, facing: 'up' } : player}
+            walking={walking}
+          />
+        </div>
+      )}
       <img className="absolute inset-0" src="/art/desks.svg" alt="" />
-      <img className="absolute inset-0" src="/art/seated.svg" alt="" />
-      <img className="absolute inset-0" src="/art/chair.svg" alt="" />
-      <div className="absolute top-[666px] left-[867px]">
-        <NameTag {...book} />
-      </div>
+      {!player && <img className="absolute inset-0" src="/art/seated.svg" alt="" />}
+      <img className="absolute inset-0 z-10" src="/art/chair.svg" alt="" />
+      {!overTimer && (
+        <div className="absolute z-10" style={{ transform: `translate3d(${tagX}px,${tagY}px,0)` }}>
+          <NameTag {...book} />
+        </div>
+      )}
+      {enabled && !player && (
+        <div className="bg-pine text-paper border-ink absolute bottom-10 left-[714px] z-10 flex h-[66px] w-[492px] items-center justify-center gap-3 rounded-full border-[3px] text-[22px] font-bold shadow-[0_4px_0_#352924]">
+          <span className="flex gap-1">
+            {['W', 'A', 'S', 'D'].map((key) => (
+              <kbd
+                className="bg-paper text-ink grid size-9 place-items-center rounded-lg font-sans"
+                key={key}
+              >
+                {key}
+              </kbd>
+            ))}
+          </span>
+          이동 <span className="mx-2 h-6 border-l-2 border-white/50" />
+          <kbd className="text-ink grid size-9 place-items-center rounded-lg bg-[#ffd36b] font-sans">
+            E
+          </kbd>
+          게시판 열기
+        </div>
+      )}
+      {enabled && near && (
+        <p
+          role="status"
+          className="border-ink text-ink absolute top-[180px] left-[1395px] flex h-[68px] w-[240px] items-center justify-center gap-3 rounded-2xl border-[3px] bg-[#ffd36b] text-[24px] font-bold shadow-[0_4px_0_#352924]"
+        >
+          <kbd className="bg-pine text-paper grid size-10 place-items-center rounded-lg font-sans">
+            E
+          </kbd>
+          게시판 열기
+        </p>
+      )}
     </div>
   )
 }
