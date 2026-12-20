@@ -174,8 +174,8 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
         <GoalForm
           goal={book.goal}
           cancel={cancel}
-          save={(goal) => {
-            if (server) return server.change({ goal }, cancel)
+          save={(goal, invalid) => {
+            if (server) return server.change({ goal }, cancel, invalid)
             change({ goal })
             cancel()
           }}

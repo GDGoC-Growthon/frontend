@@ -9,7 +9,7 @@ import {
   type Action,
 } from '../features/session/session'
 import { notificationsEnabled } from '../features/session/notifications'
-import type { Client } from './client'
+import { ApiError, type Client } from './client'
 import { awardId, fetchBoard, fetchHome, fetchTimetable, setTotals, type Routine } from './records'
 
 type Inspection = { inspectionId: number; scheduledSecond: number }
@@ -176,13 +176,27 @@ export class SchoolServer {
       })
     })
   }
-  change = (patch: { goal?: Goal; title?: number; pinned?: number }, done?: () => void) => {
+  change = (
+    patch: { goal?: Goal; title?: number; pinned?: number },
+    done?: () => void,
+    invalidGoal?: (message: string) => void,
+  ) => {
     this.submit(async () => {
-      if (patch.goal)
-        await this.client.request('/blackboard', 'PATCH', {
-          goalText: patch.goal.text,
-          dDayDate: patch.goal.date,
-        })
+      if (patch.goal) {
+        try {
+          await this.client.request('/blackboard', 'PATCH', {
+            goalText: patch.goal.text,
+            dDayDate: patch.goal.date,
+          })
+        } catch (error) {
+          // A rejected value must be edited, not retried unchanged at the head of the queue.
+          if (invalidGoal && error instanceof ApiError && [400, 422].includes(error.status)) {
+            invalidGoal(error.message)
+            return
+          }
+          throw error
+        }
+      }
       if (patch.title !== undefined)
         await this.client.request('/award/equip', 'PATCH', { awardCode: awardCodes[patch.title] })
       if ('pinned' in patch) {
