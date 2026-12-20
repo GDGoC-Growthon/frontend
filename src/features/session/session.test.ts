@@ -58,3 +58,18 @@ describe('검사와 휴식', () => {
     expect(tick(nap, 1380).phase).toBe('overslept')
   })
 })
+
+it('중복 넘기기는 다음 단계에 적용되지 않고, 출석 확인 중에는 수업을 끝내지 않는다', () => {
+  const studying = tick(start(25), 11)
+  const checking = sessionReducer(studying, { type: 'check' })
+  const skip = { type: 'skip', phase: 'class' } as const
+  expect(sessionReducer(checking, skip)).toBe(checking)
+  const done = sessionReducer(studying, skip)
+  expect(done).toMatchObject({ phase: 'finished', completed: 0.5, studied: 1500 })
+  expect(sessionReducer(done, skip)).toBe(done)
+  const resting = tick(done, 4)
+  expect(sessionReducer(resting, skip)).toBe(resting)
+  const next = sessionReducer(resting, { type: 'skip', phase: 'break' })
+  expect(next.phase).toBe('ready')
+  expect(sessionReducer(next, { type: 'skip', phase: 'break' })).toBe(next)
+})

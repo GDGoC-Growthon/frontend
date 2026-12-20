@@ -318,6 +318,7 @@ export class SchoolServer {
     this.submit(async () => {
       const { session: s, period, call, dailyRecordId, awaySince } = this.state
       if (s.phase === 'early' || s.phase === 'report') return
+      if (event.type === 'skip' && call) return
       if (event.type === 'go' && (s.phase === event.phase || s.phase === 'closing')) return
       if (event.type === 'extend' && s.phase !== 'extra') return
       // The backend counts whole seconds and marks only returns after 300s as late.

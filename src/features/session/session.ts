@@ -68,6 +68,7 @@ export function studyTime(seconds: number) {
 
 export type Action =
   | { type: 'tick'; seconds: number }
+  | { type: 'skip'; phase: Phase }
   | { type: 'start' | 'extend'; minutes: Minutes }
   | { type: 'go'; phase: 'extra' | 'meal' | 'nap' | 'closing' | 'early' }
   | { type: 'leave' | 'resume' | 'caught' | 'check' | 'missed' }
@@ -146,6 +147,11 @@ export function sessionReducer(s: Session, action: Action): Session {
   switch (action.type) {
     case 'start':
       return change({ ...s, preset: action.minutes, minutes: action.minutes }, 'ready')
+    case 'skip':
+      if (s.phase !== action.phase || s.interruption) return s
+      if (s.phase === 'class') return advance(s, duration(s) - s.elapsed)
+      if (s.phase === 'break') return advance(s, breakLength(s) - s.elapsed)
+      return s
     case 'tick':
       return advance(s, action.seconds)
     case 'go':
