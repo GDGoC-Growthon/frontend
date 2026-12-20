@@ -55,6 +55,7 @@ function Rankings({ book, date }: Props) {
       </h3>
       {Array.from({ length: 7 }, (_, i) => {
         const row = rows[i]
+        const title = row?.id === book.id ? book.title : row?.title
         return (
           <div
             key={i}
@@ -65,8 +66,8 @@ function Rankings({ book, date }: Props) {
           >
             <span className="w-[50px] text-2xl">{row?.rank ?? i + 1}</span>
             <span className="w-[134px] truncate">{row?.name ?? '—'}</span>
-            {row?.title !== undefined && (
-              <span className="text-muted text-[16px]">〈{challenges[row.title][1]}〉</span>
+            {title !== undefined && (
+              <span className="text-muted text-[16px]">〈{challenges[title][1]}〉</span>
             )}
             <span className="ml-auto text-lg">{row ? studyTime(row.score) : '—'}</span>
           </div>
