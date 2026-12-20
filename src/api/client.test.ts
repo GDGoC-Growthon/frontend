@@ -29,3 +29,23 @@ it('이미 등록한 아이디는 로그인하거나 로컬 계정을 생성하�
   await expect(authenticate('demo1', 'sample', '김뽀모')).rejects.toMatchObject({ status: 409 })
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it.each([
+  [undefined, false],
+  ['false', false],
+  ['true', true],
+] as const)('배포 시 VITE_ENABLE_SKIP=%s는 넘기기만 제어한다', async (flag, expected) => {
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('MODE', 'production')
+  vi.stubEnv('VITE_ENABLE_SKIP', flag)
+  vi.stubGlobal('location', { hostname: 'school.example.org', search: '?demo=1' })
+  try {
+    vi.resetModules()
+    const { canSkip, demo } = await import('./client')
+    expect(canSkip).toBe(expected)
+    expect(demo).toBe(false)
+  } finally {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  }
+})

@@ -335,7 +335,7 @@ it('게시판에서 권한 요청이 진행되는 동안 중복 클릭을 막고
 })
 
 it.each([25, 50] as const)(
-  '개발용 넘기기로 %i분 수업의 남은 시간만 기록하고 다음 교시로 이동한다',
+  '넘기기 버튼으로 %i분 수업의 남은 시간만 기록하고 다음 교시로 이동한다',
   (minutes) => {
     begin(minutes)
     expect(screen.queryByRole('button', { name: /넘기기/ })).toBeNull()

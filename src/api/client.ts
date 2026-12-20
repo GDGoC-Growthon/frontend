@@ -1,8 +1,9 @@
 const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
-export const canUseDemo =
+const canUseDemo =
   import.meta.env.DEV ||
   (typeof location !== 'undefined' &&
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
+export const canSkip = canUseDemo || import.meta.env.VITE_ENABLE_SKIP === 'true'
 export const demo =
   canUseDemo &&
   (import.meta.env.MODE === 'test' || new URLSearchParams(location.search).get('demo') === '1')

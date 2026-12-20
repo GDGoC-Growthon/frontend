@@ -1,4 +1,4 @@
-import { canUseDemo, type Client } from '../api/client'
+import { canSkip, type Client } from '../api/client'
 import { SchoolServer } from '../api/school'
 import { OnlineSchool } from './OnlineSchool'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -134,7 +134,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
           {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
-      {canUseDemo &&
+      {canSkip &&
         !remote?.call &&
         !modal &&
         !s.interruption &&
