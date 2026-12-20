@@ -1,4 +1,5 @@
-export type Student = { id: string; name: string }
+import { demo } from '../../api/client'
+export type Student = { id: string; name: string; userId?: number }
 export type Application = Student & { password: string }
 type Account = Student & { salt: number[]; verifier: number[] }
 
@@ -14,9 +15,9 @@ function duplicate(id: string) {
 export function validate({ name, id, password }: Application) {
   return {
     name: /^[가-힣a-zA-Z]{2,8}$/.test(name.trim()) ? '' : '한글·영문으로 2~8자를 입력해 주세요.',
-    id: !/^[a-z0-9]{1,20}$/.test(id)
-      ? '영문 소문자와 숫자만 사용해 주세요. (최대 20자)'
-      : duplicate(id)
+    id: !/^[a-z0-9]{4,20}$/.test(id)
+      ? '영문 소문자와 숫자만 사용해 주세요. (4~20자)'
+      : demo && duplicate(id)
         ? '이미 있는 아이디입니다. 다른 아이디를 입력해 주세요.'
         : '',
     password: /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!-/:-@[-`{-~])\S{8,16}$/.test(password)

@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
+import { ApiError, authenticate, demo, type Client } from '../../api/client'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { enroll, login, validate, type Application, type Student } from './accounts'
 import './admission.css'
 
-type Props = { onEnter: (student: Student) => void }
+type Entry = { student: Student; client?: Client }
+type Props = { onEnter: (entry: Entry) => void }
 type Step = 'gate' | 'login' | 'application'
 
 export function Admission({ onEnter }: Props) {
   const [step, setStep] = useState<Step>('gate')
-  const [student, setStudent] = useState<Student>()
-  if (student) return <Stairs student={student} onEnter={onEnter} />
+  const [entry, setStudent] = useState<Entry>()
+  if (entry) return <Stairs entry={entry} onEnter={onEnter} />
   return (
     <>
       <img className="size-full" src="/art/gate.svg" alt="벚나무가 핀 뽀모고등학교 정문" />
@@ -30,6 +32,14 @@ export function Admission({ onEnter }: Props) {
           />
         ))}
       </div>
+      {import.meta.env.DEV && step === 'gate' && (
+        <a
+          className="bg-paper absolute top-8 left-8 rounded-full border-2 px-5 py-3 text-xl font-bold"
+          href={demo ? '?' : '?demo=1'}
+        >
+          {demo ? '데모 중 · 서버로 전환' : '로컬 데모'}
+        </a>
+      )}
       {step === 'gate' && (
         <>
           {' '}
@@ -80,19 +90,24 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
   async function submit() {
     setBusy(true)
     try {
+      if (!demo) {
+        const client = await authenticate(form.id, form.password)
+        onEnter({ student: client.student, client })
+        return
+      }
       const result = await login(form.id, form.password)
       if (typeof result === 'string') {
         setError(result)
         setForm({ ...form, password: '' })
-      } else onEnter(result)
-    } catch {
-      setError('storage')
+      } else onEnter({ student: result })
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : storageError)
     } finally {
       setBusy(false)
     }
   }
   return (
-    <Modal label="학생증 검사" onCancel={back}>
+    <Modal label="학생증 검사" onCancel={busy ? undefined : back}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -126,7 +141,7 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
             </label>
           ))}
           <div className="-mt-2 flex justify-end">
-            <Button onClick={apply} className="h-[38px] w-[140px] text-[16px]">
+            <Button disabled={busy} onClick={apply} className="h-[38px] w-[140px] text-[16px]">
               신입생이에요
             </Button>
           </div>
@@ -140,9 +155,9 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
           </Button>
         </div>
       </form>
-      {error === 'storage' && (
+      {error && error !== 'password' && error !== 'id' && (
         <p role="alert" className="bg-paper text-alert absolute top-[820px] p-4 text-xl">
-          {storageError}
+          {error}
         </p>
       )}
     </Modal>
@@ -151,7 +166,7 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
 
 const fields = [
   ['name', '성명', '한글·영문, 2~8자', 'name'],
-  ['id', '아이디', '영문 소문자와 숫자 사용 · 최대 20자', 'username'],
+  ['id', '아이디', '영문 소문자와 숫자 사용 · 4~20자', 'username'],
   ['password', '비밀번호', '8~16자 · 영문, 숫자, 특수문자 조합', 'new-password'],
 ] as const
 
@@ -159,18 +174,21 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
   const [form, setForm] = useState<Application>({ name: '', id: '', password: '' })
   const [touched, setTouched] = useState<Partial<Record<keyof Application, boolean>>>({})
   const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'approved'>('idle')
+  const [message, setMessage] = useState('')
   const errors = status === 'approved' ? { name: '', id: '', password: '' } : validate(form)
   async function submit() {
     setStatus('saving')
     try {
-      const result = await enroll(form)
+      const client = demo ? undefined : await authenticate(form.id, form.password, form.name)
+      const result = client ? client.student : await enroll(form)
       if (!result) {
         setStatus('idle')
         return
       }
       setStatus('approved')
-      window.setTimeout(() => onEnter(result), 900)
-    } catch {
+      window.setTimeout(() => onEnter({ student: result, client }), 900)
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : storageError)
       setStatus('error')
     }
   }
@@ -232,7 +250,7 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
             role="alert"
             className="bg-paper text-alert absolute top-[800px] left-[550px] p-4 text-xl"
           >
-            {storageError}
+            {message}
           </p>
         )}
         <button
@@ -255,11 +273,11 @@ function ApplicationForm({ back, onEnter }: Props & { back: () => void }) {
   )
 }
 
-function Stairs({ student, onEnter }: Props & { student: Student }) {
+function Stairs({ entry, onEnter }: Props & { entry: Entry }) {
   useEffect(() => {
-    const timer = setTimeout(() => onEnter(student), 2400)
+    const timer = setTimeout(() => onEnter(entry), 2400)
     return () => clearTimeout(timer)
-  }, [onEnter, student])
+  }, [onEnter, entry])
   return (
     <div className="grid size-full place-items-center bg-black">
       {Array.from({ length: 8 }, (_, i) => (
