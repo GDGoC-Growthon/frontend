@@ -63,7 +63,7 @@ describe.runIf(localServer && import.meta.env.VITE_POMOGO_INTEGRATION === '1')(
       const [first, second] = server.snapshot().period!.scheduledInspections
       server.inspect(first.inspectionId, false)
       server.inspect(second.inspectionId, true)
-      server.answer()
+      server.dispatch({ type: 'reply', at: Date.now() })
       server.dispatch({ type: 'leave' })
       await until(server, () => server.snapshot().session.interruption === 'away')
       server.dispatch({ type: 'resume' })
@@ -109,14 +109,18 @@ describe.runIf(localServer && import.meta.env.VITE_POMOGO_INTEGRATION === '1')(
       await phase(reloaded, 'class')
       expect(reloaded.snapshot().period?.sessionId).toBe(server.snapshot().period?.sessionId)
       expect(reloaded.snapshot().session.interruption).toBe('rollCall')
-      reloaded.dispatch({ type: 'resume' })
+      reloaded.dispatch({ type: 'reply', at: Date.now() })
       await until(reloaded, () => !reloaded.snapshot().call)
       reloaded.dispatch({ type: 'caught' })
       reloaded.dispatch({ type: 'tick', seconds: 2 })
       await until(reloaded, () => reloaded.snapshot().session.interruption === 'warning')
       reloaded.dispatch({ type: 'tick', seconds: 3 })
-      reloaded.inspect(reloaded.snapshot().period!.scheduledInspections[0].inspectionId, true)
-      reloaded.dispatch({ type: 'missed' })
+      reloaded.inspect(
+        reloaded.snapshot().period!.scheduledInspections[0].inspectionId,
+        true,
+        Date.now() + 30000,
+      )
+      reloaded.dispatch({ type: 'reply', at: Date.now() + 31000 })
       await until(reloaded, () => reloaded.snapshot().session.interruption === 'copy')
       expect(reloaded.snapshot().session.penalty?.copySentences).toHaveLength(3)
       reloaded.dispatch({ type: 'resume' })

@@ -29,6 +29,7 @@ export type Session = {
   earlyFrom?: 'class' | 'break'
   interruption?: Interruption
   pausedFor: number
+  replyBy?: number
   remainingToiletChances?: number
   penalty?: { inspectionId: number; copySentences: string[] }
 }
@@ -49,6 +50,7 @@ export function initialSession(cleanStreak = 0): Session {
   }
 }
 export const readySeconds = 6
+export const responseSeconds = 30
 export const duration = (s: Session) => s.minutes * 60
 export const breakLength = (s: Session) => duration(s) / 5
 export const canLeave = (s: Session) =>
@@ -71,13 +73,15 @@ export type Action =
   | { type: 'skip'; phase: Phase }
   | { type: 'start' | 'extend'; minutes: Minutes }
   | { type: 'go'; phase: 'extra' | 'meal' | 'nap' | 'closing' | 'early' }
-  | { type: 'leave' | 'resume' | 'caught' | 'check' | 'missed' }
+  | { type: 'check'; replyBy?: number }
+  | { type: 'reply'; at: number }
+  | { type: 'leave' | 'resume' | 'caught' | 'missed' }
 
 function change(s: Session, phase: Phase): Session {
   return { ...s, phase, elapsed: 0, interruption: undefined, pausedFor: 0 }
 }
 function pause(s: Session, interruption?: Interruption): Session {
-  return { ...s, interruption, pausedFor: 0 }
+  return { ...s, interruption, pausedFor: 0, replyBy: undefined }
 }
 function warn(s: Session, late = false): Session {
   return pause(
@@ -93,6 +97,15 @@ function advance(s: Session, seconds: number): Session {
   if (s.interruption) {
     const pausedFor = s.pausedFor + seconds
     switch (s.interruption) {
+      case 'rollCall': {
+        if (!s.replyBy) return s
+        // Only the response window counts as study time when a tab wakes up late.
+        const credited = Math.max(
+          0,
+          Math.min(seconds, responseSeconds - s.pausedFor, duration(s) - s.elapsed - 1),
+        )
+        return { ...s, pausedFor, elapsed: s.elapsed + credited, studied: s.studied + credited }
+      }
       case 'away':
         return pausedFor >= 300 ? warn(s, true) : { ...s, pausedFor }
       case 'caught':
@@ -164,12 +177,15 @@ export function sessionReducer(s: Session, action: Action): Session {
       return canLeave(s) ? pause({ ...s, passesUsed: s.passesUsed + 1 }, 'away') : s
     case 'resume':
       return pause(s)
-    case 'caught':
+    case 'reply':
+      if (s.interruption !== 'rollCall') return s
+      return s.replyBy && action.at >= s.replyBy ? warn(s) : pause(s)
     case 'check':
+      if (s.phase !== 'class' || s.interruption) return s
+      return { ...pause(s, 'rollCall'), replyBy: action.replyBy }
+    case 'caught':
     case 'missed':
       if (s.phase !== 'class' || s.interruption) return s
-      return action.type === 'missed'
-        ? warn(s)
-        : pause(s, action.type === 'caught' ? 'caught' : 'rollCall')
+      return action.type === 'missed' ? warn(s) : pause(s, 'caught')
   }
 }

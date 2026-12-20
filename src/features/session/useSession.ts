@@ -6,6 +6,7 @@ import {
   duration,
   initialSession,
   readySeconds,
+  responseSeconds,
   sessionReducer,
   type Session,
 } from './session'
@@ -26,7 +27,6 @@ export function useSession(name: string, computer: boolean, streak: number, serv
   const dispatch = server?.dispatch ?? localDispatch
   const outside = useRef<number | null>(null)
   const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
-  const pending = useRef<{ message: Notification; deadline: number } | null>(null)
   const sound = chime(session)
   useEffect(() => {
     if (sound) ring(typeof sound === 'number')
@@ -47,13 +47,32 @@ export function useSession(name: string, computer: boolean, streak: number, serv
         }))),
     ]
   }, [studying, length, server, periodId])
+  const replyBy = session.replyBy
   useEffect(() => {
-    if (!checking) return
-    return () => {
-      pending.current?.message.close()
-      pending.current = null
+    if (!replyBy) return
+    if (Date.now() >= replyBy) {
+      dispatch({ type: 'reply', at: Date.now() })
+      return
     }
-  }, [checking])
+    let message: Notification
+    try {
+      message = new Notification('뽀모고등학교', {
+        body: name + ', 너 딴짓 하는거 아니지?',
+        tag: 'ppomogo-attendance',
+      })
+    } catch {
+      // The same prompt remains available in class.
+      return
+    }
+    message.onclick = () => {
+      dispatch({ type: 'reply', at: Date.now() })
+      window.focus()
+    }
+    return () => {
+      message.onclick = null
+      message.close()
+    }
+  }, [dispatch, replyBy, name])
 
   useEffect(() => {
     if (!checking) return
@@ -79,42 +98,18 @@ export function useSession(name: string, computer: boolean, streak: number, serv
   }, [checking, computer, dispatch])
 
   const inspect = useEffectEvent((now: number, seconds: number) => {
-    if (!checking) return
-    if (pending.current && now >= pending.current.deadline) {
-      pending.current.message.close()
-      pending.current = null
-      dispatch({ type: 'missed' })
+    if (replyBy && now >= replyBy) {
+      dispatch({ type: 'reply', at: now })
       return
     }
-    if (session.elapsed + seconds >= length) return
+    if (!checking || session.elapsed + seconds >= length) return
     const scheduled = checks.current[0]
-    if (!scheduled || scheduled.scheduledSecond > session.elapsed + seconds || pending.current)
-      return
+    if (!scheduled || scheduled.scheduledSecond > session.elapsed + seconds) return
     checks.current.shift()
     const ask = computer && outside.current !== null
-    server?.inspect(scheduled.inspectionId, ask)
-    if (!ask) return
-    if (notificationsEnabled()) {
-      try {
-        const message = new Notification('뽀모고등학교', {
-          body: name + ', 너 딴짓 하는거 아니지?',
-          tag: 'ppomogo-attendance',
-        })
-        pending.current = { message, deadline: now + 30000 }
-        message.onclick = () => {
-          if (pending.current?.message !== message) return
-          if (Date.now() >= pending.current.deadline) dispatch({ type: 'missed' })
-          else server?.answer()
-          pending.current = null
-          window.focus()
-          message.close()
-        }
-        return
-      } catch {
-        /* The browser may only support service-worker notifications. */
-      }
-    }
-    dispatch({ type: 'check' })
+    const deadline = ask && notificationsEnabled() ? now + responseSeconds * 1000 : undefined
+    if (server) server.inspect(scheduled.inspectionId, ask, deadline)
+    else if (ask) dispatch({ type: 'check', replyBy: deadline })
   })
   useEffect(() => {
     let previous = Date.now()

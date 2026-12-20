@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../shared/Button'
 import { Modal, Panel } from '../../shared/Modal'
-import { clock, type Session } from './session'
+import { clock, responseSeconds, type Session } from './session'
 
 function CopyExercise({
   resume,
@@ -139,6 +139,11 @@ export function Attendance({
               &quot;
             </p>
           </div>
+          {roll && s.replyBy && (
+            <p className="bg-paper absolute top-[550px] rounded-full px-6 py-2 text-[22px] font-bold tabular-nums">
+              응답 시간 {Math.max(0, responseSeconds - s.pausedFor)}초
+            </p>
+          )}
           {roll ? (
             <Button
               primary

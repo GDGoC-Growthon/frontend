@@ -101,7 +101,11 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
   }
   return (
     <Classroom
-      resume={() => dispatch({ type: 'resume' })}
+      resume={() =>
+        dispatch(
+          s.interruption === 'rollCall' ? { type: 'reply', at: Date.now() } : { type: 'resume' },
+        )
+      }
       s={scene}
       canWalk={s.phase === 'break' && !modal}
       todayPeriods={day.periods}

@@ -292,10 +292,11 @@ export class SchoolServer {
       },
     })
   }
-  inspect = (id: number, ask: boolean) => {
+  inspect = (id: number, ask: boolean, replyBy?: number) => {
     this.submit(async () => {
-      const { period } = this.state
-      if (!period?.scheduledInspections.some((i) => i.inspectionId === id)) return
+      const { period, session } = this.state
+      if (session.interruption || !period?.scheduledInspections.some((i) => i.inspectionId === id))
+        return
       if (!ask) await this.client.request('/' + id + '/pass', 'POST')
       this.update({
         period: {
@@ -303,13 +304,8 @@ export class SchoolServer {
           scheduledInspections: period.scheduledInspections.filter((i) => i.inspectionId !== id),
         },
         call: ask ? id : undefined,
+        session: ask ? sessionReducer(session, { type: 'check', replyBy }) : session,
       })
-    })
-  }
-  answer = () => {
-    this.submit(async () => {
-      if (this.state.call) await this.client.request('/' + this.state.call + '/pass', 'POST')
-      this.update({ call: undefined })
     })
   }
 
@@ -373,6 +369,11 @@ export class SchoolServer {
       if (next.phase === 'overslept' && s.phase === 'nap')
         await this.client.request('/' + dailyRecordId + '/lunch/sleep_timeout', 'POST')
       if (period) {
+        if (event.type === 'reply' && s.interruption === 'rollCall') {
+          if (next.interruption) return this.fail(next, call)
+          if (call) await this.client.request('/' + call + '/pass', 'POST')
+          return this.update({ call: undefined, session: next })
+        }
         const path = '/' + period.sessionId
         if (event.type === 'leave') {
           const away = await this.client.request<{ remainingToiletChances: number }>(
@@ -401,7 +402,6 @@ export class SchoolServer {
           await this.client.request('/' + s.penalty.inspectionId + '/penalty-complete', 'POST')
           next.penalty = undefined
         }
-        if (event.type === 'resume' && s.interruption === 'rollCall') this.answer()
       }
       this.update({ session: next })
     })
