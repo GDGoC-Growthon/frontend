@@ -44,9 +44,9 @@ export function Pinned({ book, date }: Props) {
 }
 
 function Rankings({ book, date }: Props) {
-  const rows = ranking(book, date)
+  const rows = book.participates ? ranking(book, date) : []
   const index = rows.findIndex((row) => row.id === book.id)
-  const own = book.ownRank ?? (index >= 0 ? rows[index] : undefined)
+  const own = book.participates ? (book.ownRank ?? rows[index]) : undefined
   const rank = own?.rank ?? (index >= 0 ? index + 1 : undefined)
   return (
     <section className="h-full w-[740px] rounded-xl border-2 px-7 pt-[22px]">
@@ -112,6 +112,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
             </Button>
           </header>
           <div
+            aria-hidden={locked}
             inert={locked}
             className={`flex h-[780px] gap-[30px] ${locked ? 'board-locked' : ''}`}
           >

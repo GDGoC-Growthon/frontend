@@ -28,3 +28,24 @@ it('목표 유효성 오류는 입력 폼에서 다시 작성할 수 있고 다�
   await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce())
   expect(server.snapshot().book.goal).toEqual({ text: '기말 준비', date })
 })
+
+it('잠긴 게시판은 순위와 상장을 조회하지 않고 권한이 바뀌면 다시 불러온다', async () => {
+  const { server, request } = setup()
+  request.mockImplementation(async (path) => {
+    if (path === '/notification') return { notificationAllowed: true }
+    if (path === '/award') return { awards: [] }
+    if (path === '/ranking') return { rankings: [], myRank: null }
+    throw new Error(path)
+  })
+  server.refresh('board')
+  server.syncAlerts(true)
+  await vi.waitFor(() =>
+    expect(request.mock.calls.map(([path]) => path)).toEqual([
+      '/notification',
+      '/award',
+      '/ranking',
+    ]),
+  )
+  expect(server.snapshot().failure).toBeUndefined()
+  expect(server.snapshot().book.participates).toBe(true)
+})

@@ -50,6 +50,9 @@ export function setTotals(
   return { ...book, totalSeconds: data.totalStudyMinutes * 60, days: { ...book.days, [date]: day } }
 }
 export async function fetchBoard(client: Client, book: RecordBook): Promise<RecordBook> {
+  if (!book.participates) {
+    return { ...book, received: [], title: undefined, ranks: [], ownRank: undefined }
+  }
   const [{ awards }, ranking] = await Promise.all([
     client.request<{ awards: Award[] }>('/award'),
     client.request<Ranking>('/ranking'),

@@ -75,6 +75,7 @@ it('알림을 거절하면 게시판을 잠그고 시간표는 계속 제공한�
   advance(readySeconds + 3004)
   click('게시판')
   click('잠긴 게시판')
+  expect(screen.queryByRole('button', { name: '받은 것' })).toBeNull()
   expect(screen.getByRole('button', { name: '알림 켜고 도전하기' })).toBeDefined()
   click('◀ 쉬는 시간')
   click('시간표')
