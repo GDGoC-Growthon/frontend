@@ -141,6 +141,37 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
   expect(screen.getByText('경고')).toBeDefined()
 })
 
+it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클릭은 남지 않는다', () => {
+  const focus = vi.spyOn(window, 'focus').mockImplementation(() => {})
+  const close = vi.fn()
+  const messages: MockNotification[] = []
+  class MockNotification {
+    static permission = 'granted'
+    onclick: (() => void) | null = null
+    close = close
+    constructor() {
+      messages.push(this)
+    }
+  }
+  vi.stubGlobal('Notification', MockNotification)
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  begin()
+  advance(readySeconds)
+  click('컴퓨터 공부 모드로 전환')
+  vi.mocked(document.hasFocus).mockReturnValue(false)
+  fireEvent.blur(window)
+  advance(30)
+  expect(screen.getByRole('button', { name: '네!' })).toBeDefined()
+  const message = messages.at(-1)
+  act(() => message?.onclick?.())
+  expect(focus).toHaveBeenCalledOnce()
+  expect(close).toHaveBeenCalledOnce()
+  expect(message?.onclick).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  advance(31)
+  expect(screen.queryByText('경고')).toBeNull()
+})
+
 it('목표 입력을 검증하고 달력에서 다음 해 날짜를 골라 저장한다', () => {
   begin()
   advance(readySeconds + 3004)
