@@ -20,6 +20,16 @@ body {
   color: var(--color-ink);
   overflow: hidden;
   line-height: 1.2;
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+img {
+  -webkit-user-drag: none;
 }
 button:enabled {
   cursor: pointer;
