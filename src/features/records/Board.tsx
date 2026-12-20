@@ -4,7 +4,7 @@ import { Modal } from '../../shared/Modal'
 import { NotificationGuide } from '../schedule/Setup'
 import { requestAlerts } from '../session/notifications'
 import { studyTime } from '../session/session'
-import { challenges, earned, progress, ranking, type RecordBook } from './records'
+import { challenges, earned, progress, ranking, total, type RecordBook } from './records'
 import { Award } from './Report'
 
 type Props = { book: RecordBook; date: string }
@@ -17,14 +17,17 @@ type BoardProps = Props & {
 export function Pinned({ book, date }: Props) {
   const id = book.pinned
   if (id === undefined || !book.participates) return null
-  if (book.received && ![3, 6, 7].includes(id))
+  const timed = challenges[id][3] === '시간'
+  if (book.received && !timed)
     return (
       <aside className="card absolute top-5 right-5 w-[340px] px-4 py-3 text-[15px] font-bold">
         고정한 도전과제<p className="mt-1 text-[19px]">{challenges[id][1]}</p>
         <p className="text-muted mt-2">{challenges[id][2]}</p>
       </aside>
     )
-  const [value, goal] = progress(book, date, ranking(book, date)[0]?.id === book.id)[id]
+  const [count, goal] = progress(book, date, id === 5 && ranking(book, date)[0]?.id === book.id)[id]
+  const value = timed ? total(book) / 3600 : count
+  const label = timed ? studyTime(total(book)) : count
   return (
     <aside className="card absolute top-5 right-5 h-[120px] w-[340px] px-4 py-3 text-[15px] font-bold">
       고정한 도전과제
@@ -32,12 +35,15 @@ export function Pinned({ book, date }: Props) {
       <div className="text-muted mt-4 flex items-center justify-between gap-2">
         <progress
           aria-label={challenges[id][1]}
-          className="accent-pine h-3 w-[201px]"
+          className="accent-pine h-3 min-w-0 flex-1"
+          aria-valuetext={timed ? String(label) + ' / ' + goal + '시간' : undefined}
           max={goal}
           value={value}
         />
-        {value} / {goal}
-        {challenges[id][3]}
+        <span>
+          {label} / {goal}
+          {challenges[id][3]}
+        </span>
       </div>
     </aside>
   )
