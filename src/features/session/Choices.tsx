@@ -151,10 +151,12 @@ export function Quit({
   return (
     <Panel label="그만하기" width={760} height={360} onCancel={cancel}>
       <h3 className="mt-[70px] text-center text-[32px] font-bold">
-        {optional ? '목표는 이미 채웠어' : '조퇴하시겠어요?'}
+        {optional ? '하교할까요?' : '조퇴할까요?'}
       </h3>
       <p className="text-muted mt-4 text-center text-lg">
-        {optional ? '하교할까? (자율 교시 중)' : '(정규 교시 중)'}
+        {optional
+          ? '오늘 목표는 이미 채웠어요! 이번 교시는 인정되지 않고 공부한 시간만 기록돼요.'
+          : '이번 교시는 인정되지 않고, 공부한 시간만 기록돼요.'}
       </p>
       <Actions confirm="그만하기" onCancel={cancel} onConfirm={confirm} />
     </Panel>

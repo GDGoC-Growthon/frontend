@@ -130,6 +130,14 @@ export function Teacher({
   resume: () => void
 }) {
   const { x, floor, door, stride } = usePose(session)
+  const expression =
+    session.interruption === 'rollCall'
+      ? 'call'
+      : session.interruption === 'caught'
+        ? 'angry'
+        : session.interruption === 'warning' || session.interruption === 'copy'
+          ? 'warning'
+          : undefined
   return (
     <>
       <div className="teacher pointer-events-none absolute inset-0" role="img" aria-label="선생님">
@@ -141,7 +149,13 @@ export function Teacher({
           />
         )}
         <div className="absolute" style={{ transform: `translate3d(${x}px,${floor}px,0)` }}>
-          {stride && stride.turn === 1 && !session.interruption ? (
+          {expression ? (
+            <img
+              className="absolute bottom-[-14px] left-[-85px] w-[170px] max-w-none"
+              src={`/art/teacher-${expression}.svg`}
+              alt=""
+            />
+          ) : stride && stride.turn === 1 && !session.interruption ? (
             <WalkingTeacher stride={stride} />
           ) : (
             <TurningTeacher

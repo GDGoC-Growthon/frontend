@@ -31,3 +31,26 @@
 .teacher {
   clip-path: inset(0 42px 0 0);
 }
+.hotspot .hint {
+  display: none;
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  margin-inline: auto;
+  width: 169px;
+  height: 84px;
+  padding-top: 7px;
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--color-ink);
+  background: url(/art/bubble.svg) center / contain no-repeat;
+  pointer-events: none;
+}
+.hotspot .wide {
+  width: 263px;
+  background-image: url(/art/bubble-wide.svg);
+}
+.hotspot:is(:hover, :focus-visible) .hint {
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}

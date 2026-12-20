@@ -13,7 +13,7 @@ function duplicate(id: string) {
 
 export function validate({ name, id, password }: Application) {
   return {
-    name: name.trim() ? '' : '이름을 입력해 주세요.',
+    name: /^[가-힣a-zA-Z]{2,8}$/.test(name.trim()) ? '' : '한글·영문으로 2~8자를 입력해 주세요.',
     id: !/^[a-z0-9]{1,20}$/.test(id)
       ? '영문 소문자와 숫자만 사용해 주세요. (최대 20자)'
       : duplicate(id)

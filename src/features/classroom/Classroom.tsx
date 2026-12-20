@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
-import { alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
+import {
+  readySeconds,
+  alarmNumber,
+  breakLength,
+  clock,
+  duration,
+  type Session,
+} from '../session/session'
 import { goalLabel, type RecordBook } from '../records/records'
 import type { ClassroomDialog } from './movement'
 import { Students } from './Students'
@@ -93,17 +100,32 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
             className="hotspot top-[172px] left-[555px] h-[284px] w-[806px]"
             aria-label="칠판 — 나의 목표"
             onClick={() => open('goal')}
-          />
+          >
+            {' '}
+            <span aria-hidden="true" className="hint wide">
+              목표·디데이 설정하기
+            </span>
+          </button>
           <button
             className="hotspot top-[172px] left-[264px] h-[284px] w-[280px]"
             aria-label="시간표"
             onClick={() => open('timetable')}
-          />
+          >
+            {' '}
+            <span aria-hidden="true" className="hint">
+              시간표 보기
+            </span>
+          </button>
           <button
             className="hotspot top-[172px] left-[1372px] h-[284px] w-[286px]"
             aria-label="게시판"
             onClick={() => open('board')}
-          />
+          >
+            {' '}
+            <span aria-hidden="true" className="hint">
+              게시판 보기
+            </span>
+          </button>
         </>
       )}
       {(s.phase === 'ready' || s.phase === 'class' || s.phase === 'finished') && (
@@ -123,6 +145,9 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
         />
       )}
       <Students key={s.phase + s.completed} book={book} enabled={canWalk} open={open} />
+      {s.phase === 'ready' && s.elapsed >= readySeconds - 2 && (
+        <img className="pointer-events-none absolute inset-0" alt="" src="/art/school-bell.svg" />
+      )}
       {s.phase === 'ready' && !book.participates && (
         <img className="absolute inset-0" src="/art/muted.svg" alt="알림 꺼짐" />
       )}

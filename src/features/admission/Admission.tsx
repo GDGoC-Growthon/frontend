@@ -33,9 +33,7 @@ export function Admission({ onEnter }: Props) {
       {step === 'gate' && (
         <>
           {' '}
-          <h1 className="absolute top-[21px] left-[747px] drop-shadow-[2px_6px_0_#2e1f14bf]">
-            <img src="/art/title.svg" width="429" alt="뽀모고" />
-          </h1>
+          <h1 className="sr-only">뽀모고</h1>
           <button
             onClick={() => setStep('login')}
             className="absolute top-[899px] left-[760px] drop-shadow-[2px_4px_0_#2e1f14bf]"
@@ -152,7 +150,7 @@ function Login({ onEnter, back, apply }: Props & { back: () => void; apply: () =
 }
 
 const fields = [
-  ['name', '성명', '이름을 입력해 주세요.', 'name'],
+  ['name', '성명', '한글·영문, 2~8자', 'name'],
   ['id', '아이디', '영문 소문자와 숫자 사용 · 최대 20자', 'username'],
   ['password', '비밀번호', '8~16자 · 영문, 숫자, 특수문자 조합', 'new-password'],
 ] as const
