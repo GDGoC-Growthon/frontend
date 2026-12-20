@@ -1,4 +1,4 @@
-import { localServer, type Client } from '../api/client'
+import { demo, localServer, type Client } from '../api/client'
 import { SchoolServer } from '../api/school'
 import { OnlineSchool } from './OnlineSchool'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -131,8 +131,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
           {modal !== 'board' && <Pinned book={book} date={date} />}
         </>
       )}
-      {import.meta.env.DEV &&
-        (!server || localServer) &&
+      {((demo && !server) || (import.meta.env.DEV && localServer)) &&
         !modal &&
         !s.interruption &&
         (s.phase === 'class' || s.phase === 'break') && (
@@ -149,7 +148,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
               aria-hidden="true"
               className="text-ink rounded-full bg-[#ffd36b] px-3 py-1.5 text-[19px]"
             >
-              테스트
+              {demo ? '로컬 데모' : '테스트'}
             </span>
             {s.phase === 'class' ? '수업 넘기기' : '휴식 넘기기'}
           </button>

@@ -2,8 +2,12 @@ const base = (import.meta.env.VITE_API_BASE_URL || 'https://pomogo.duckdns.org/a
   /\/$/,
   '',
 )
+export const canUseDemo =
+  import.meta.env.DEV ||
+  (typeof location !== 'undefined' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
 export const demo =
-  import.meta.env.DEV &&
+  canUseDemo &&
   (import.meta.env.MODE === 'test' || new URLSearchParams(location.search).get('demo') === '1')
 export const localServer = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(base)
 

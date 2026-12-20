@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, authenticate, demo, type Client } from '../../api/client'
+import { ApiError, authenticate, canUseDemo, demo, type Client } from '../../api/client'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { enroll, login, validate, type Application, type Student } from './accounts'
@@ -32,12 +32,14 @@ export function Admission({ onEnter }: Props) {
           />
         ))}
       </div>
-      {import.meta.env.DEV && step === 'gate' && (
+      {canUseDemo && step === 'gate' && (
         <a
           className="bg-paper absolute top-8 left-8 rounded-full border-2 px-5 py-3 text-xl font-bold"
+          aria-label={demo ? '데모 중 · 서버로 전환' : '로컬 데모'}
           href={demo ? '?' : '?demo=1'}
         >
           {demo ? '데모 중 · 서버로 전환' : '로컬 데모'}
+          {!demo && <span className="ml-3 text-lg font-medium">수업·휴식 넘기기 가능</span>}
         </a>
       )}
       {step === 'gate' && (
