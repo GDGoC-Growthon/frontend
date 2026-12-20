@@ -50,6 +50,9 @@ async function send<T>(path: string, method: Method, body?: unknown, token?: str
 export class Client {
   private renewing?: Promise<Tokens>
   constructor(private tokens: Tokens) {}
+  get storageKey() {
+    return 'pomogo:online:' + base + ':' + this.tokens.userId
+  }
   get student() {
     return { id: 'user-' + this.tokens.userId, name: this.tokens.name, userId: this.tokens.userId }
   }

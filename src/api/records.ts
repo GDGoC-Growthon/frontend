@@ -10,6 +10,7 @@ interface Totals {
   dailyStatus: 'ATTENDING' | 'EARLY_LEAVE' | 'FORCED_LEAVE' | 'GO_HOME' | null
 }
 export interface Home extends Totals {
+  targetPeriods: number
   studyDate: string
   notificationAllowed: boolean
 }

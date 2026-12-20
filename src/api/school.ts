@@ -24,6 +24,7 @@ type Checkpoint = {
   period?: Period
   computer: boolean
   call?: number
+  awaySince?: number
   offset: number
 }
 type View = Checkpoint & {
@@ -47,9 +48,13 @@ const mode = (computer: boolean) => (computer ? 'PC' : 'BOOK')
 // before the corresponding period has been opened or acknowledged.
 function limitTick(s: Session, action: Action): Action {
   if (action.type !== 'tick' || s.interruption) return action
-  const end = { ready: readySeconds, class: duration(s), finished: 4, break: breakLength(s) }[
-    s.phase as 'ready' | 'class' | 'finished' | 'break'
-  ]
+  const ends: Partial<Record<Session['phase'], number>> = {
+    ready: readySeconds,
+    class: duration(s),
+    finished: 4,
+    break: breakLength(s),
+  }
+  const end = ends[s.phase]
   return end ? { type: 'tick', seconds: Math.min(action.seconds, end - s.elapsed) } : action
 }
 
@@ -61,7 +66,7 @@ export class SchoolServer {
   private key: string
   private state: View
   constructor(private client: Client) {
-    this.key = 'pomogo:online:' + client.student.userId
+    this.key = client.storageKey
     this.state = {
       loaded: false,
       computer: false,
@@ -83,13 +88,13 @@ export class SchoolServer {
   }
   private update(next: Partial<Checkpoint>) {
     this.patch(next)
-    const { session, period, dailyRecordId, computer, call, offset } = this.state
+    const { session, period, dailyRecordId, computer, call, awaySince, offset } = this.state
     try {
       if (session.phase === 'early' || session.phase === 'report') localStorage.removeItem(this.key)
       else if (dailyRecordId)
         localStorage.setItem(
           this.key,
-          JSON.stringify({ session, period, dailyRecordId, computer, call, offset }),
+          JSON.stringify({ session, period, dailyRecordId, computer, call, awaySince, offset }),
         )
     } catch {
       /* A blocked storage area only disables recovery. */
@@ -127,8 +132,18 @@ export class SchoolServer {
       let resume: Checkpoint | undefined
       try {
         const saved = JSON.parse(localStorage.getItem(this.key) || 'null') as Checkpoint | null
-        if (saved && saved.dailyRecordId === home.dailyRecordId && home.dailyStatus === 'ATTENDING')
+        if (
+          saved &&
+          saved.dailyRecordId === home.dailyRecordId &&
+          home.dailyStatus === 'ATTENDING' &&
+          saved.offset + saved.session.completed === home.completedPeriods &&
+          saved.offset + 2 === home.targetPeriods
+        ) {
           resume = saved
+          // The OS notification no longer exists after a page reload.
+          if (saved.call && !saved.session.interruption)
+            resume.session = sessionReducer(saved.session, { type: 'check' })
+        }
         const pinned = Number(localStorage.getItem(this.key + ':pin') ?? -1)
         if (awardCodes[pinned] && !book.received?.includes(pinned)) book.pinned = pinned
       } catch {
@@ -287,7 +302,20 @@ export class SchoolServer {
   dispatch = (event: Action) => {
     if (this.state.failure) return
     this.submit(async () => {
-      const { session: s, period, call, dailyRecordId } = this.state
+      const { session: s, period, call, dailyRecordId, awaySince } = this.state
+      if (s.phase === 'early' || s.phase === 'report') return
+      if (event.type === 'go' && (s.phase === event.phase || s.phase === 'closing')) return
+      if (event.type === 'extend' && s.phase !== 'extra') return
+      // The backend counts whole seconds and marks only returns after 300s as late.
+      // A timer tick may fall immediately after the start request, or after a reload.
+      if (s.interruption === 'away' && event.type === 'tick' && awaySince !== undefined) {
+        const elapsed = Math.floor((Date.now() - awaySince) / 1000)
+        if (elapsed <= 300) {
+          this.update({ session: { ...s, pausedFor: elapsed } })
+          return
+        }
+        event = { type: 'tick', seconds: elapsed }
+      }
       const next = sessionReducer(s, limitTick(s, event))
       if (next === s) return
       if (event.type === 'start') {
@@ -297,6 +325,19 @@ export class SchoolServer {
           completedPeriods: number
           studyDate: string
         }>('/timetable', 'POST', { routineType: routine(next) })
+        if (day.studyDate !== this.state.date) {
+          const { book } = this.state
+          this.patch({
+            date: day.studyDate,
+            book: {
+              ...book,
+              days: {
+                ...book.days,
+                [day.studyDate]: { seconds: 0, periods: day.completedPeriods, awards: [] },
+              },
+            },
+          })
+        }
         this.update({
           dailyRecordId: day.dailyRecordId,
           offset: day.completedPeriods,
@@ -324,6 +365,7 @@ export class SchoolServer {
             'POST',
           )
           next.remainingToiletChances = away.remainingToiletChances
+          return this.update({ session: next, awaySince: Date.now() })
         }
         if (s.interruption === 'away' && next.interruption !== 'away') {
           const back = await this.client.request<{ warningCount: number; overtime: boolean }>(
@@ -331,7 +373,9 @@ export class SchoolServer {
             'POST',
           )
           next.warnings = back.warningCount
-          if (back.overtime) next.interruption = 'late'
+          next.interruption = back.overtime ? 'late' : undefined
+          if (back.overtime) next.warnedThisClass = true
+          return this.update({ session: next, awaySince: undefined })
         }
         if (
           (s.interruption === 'caught' && next.interruption !== 'caught') ||
