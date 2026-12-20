@@ -3,7 +3,16 @@ import type { Session } from '../session/session'
 
 export type Goal = { text: string; date: string }
 export type Day = { seconds: number; periods: number; awards: number[] }
+export type Rank = Pick<Student, 'id' | 'name'> & {
+  score: number
+  title?: number
+  rank?: number | null
+}
 export type RecordBook = Student & {
+  totalSeconds?: number
+  ranks?: Rank[]
+  ownRank?: Rank
+  received?: number[]
   days: Record<string, Day>
   streak: number
   title?: number
@@ -11,13 +20,25 @@ export type RecordBook = Student & {
   goal?: Goal
   participates: boolean
 }
+export const awardCodes = [
+  'EFFORT',
+  'PERFECT_ATTENDANCE',
+  'EXEMPLARY',
+  'DILIGENCE_50H',
+  'IMPROVEMENT',
+  'ACADEMIC_EXCELLENCE',
+  'DILIGENCE_10H',
+  'DILIGENCE_30H',
+] as const
 export const challenges = [
   ['노력상', '시작이 반이다', '첫 교시 완료', '교시'],
   ['개근상', '결석이 뭐예요?', '20일 연속 정규 교시 완료', '일'],
   ['모범상', '범생이', '적발 없이 교시 10번 연속 마치기', '회'],
   ['성실상', '의자에 본드칠한', '누적 공부 시간 50시간', '시간'],
-  ['향상상', '사람 됐네', '지난주 평균보다 1교시(50분) 더 공부', '분'],
-  ['학업우수상', '엄친아', '이달 누적 공부 시간 1등 (매달 다시 받을 수 있음)', '회'],
+  ['향상상', '폭풍 성장 중', '지난주보다 이번 주 공부 시간 증가', '분'],
+  ['학업우수상', '이달의 전교 1등', '이달의 공부왕 월간 1위 달성', '회'],
+  ['성실상', '공부 워밍업', '누적 공부 시간 10시간 달성', '시간'],
+  ['성실상', '집중력 만렙', '누적 공부 시간 30시간 달성', '시간'],
 ] as const
 
 export function dateKey(date = new Date()) {
@@ -42,12 +63,14 @@ export function save(book: RecordBook) {
 }
 
 export function total(book: RecordBook, month = '') {
+  if (!month && book.totalSeconds !== undefined) return book.totalSeconds
   return Object.entries(book.days).reduce(
     (sum, [key, day]) => (key.startsWith(month) ? sum + day.seconds : sum),
     0,
   )
 }
-export function ranking(book: RecordBook, today: string) {
+export function ranking(book: RecordBook, today: string): Rank[] {
+  if (book.ranks) return book.ranks
   const classmates: RecordBook[] = [book]
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith(prefix) && key !== prefix + book.id)
@@ -81,9 +104,12 @@ export function progress(book: RecordBook, today: string, first: boolean) {
       Math.ceil(previousAverage / 60) + 50,
     ],
     [first ? 1 : 0, 1],
+    [Math.floor(total(book) / 3600), 10],
+    [Math.floor(total(book) / 3600), 30],
   ]
 }
 export function earned(book: RecordBook, today: string) {
+  if (book.received) return book.received
   return [
     ...new Set(
       Object.entries(book.days).flatMap(([date, day]) =>
@@ -115,7 +141,7 @@ export function updateBook(
     const existing = earned(book, today)
     const first = day.periods > 0 && ranking(book, today)[0]?.id === book.id
     progress(book, today, first).forEach(([value, goal], i) => {
-      if (value >= goal && !existing.includes(i)) day.awards.push(i)
+      if (i < 6 && value >= goal && !existing.includes(i)) day.awards.push(i)
     })
   }
   if (book.pinned !== undefined && earned(book, today).includes(book.pinned))

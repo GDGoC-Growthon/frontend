@@ -17,6 +17,13 @@ type BoardProps = Props & {
 export function Pinned({ book, date }: Props) {
   const id = book.pinned
   if (id === undefined || !book.participates) return null
+  if (book.received && ![3, 6, 7].includes(id))
+    return (
+      <aside className="card absolute top-5 right-5 w-[340px] px-4 py-3 text-[15px] font-bold">
+        고정한 도전과제<p className="mt-1 text-[19px]">{challenges[id][1]}</p>
+        <p className="text-muted mt-2">{challenges[id][2]}</p>
+      </aside>
+    )
   const [value, goal] = progress(book, date, ranking(book, date)[0]?.id === book.id)[id]
   return (
     <aside className="card absolute top-5 right-5 h-[120px] w-[340px] px-4 py-3 text-[15px] font-bold">
@@ -39,7 +46,8 @@ export function Pinned({ book, date }: Props) {
 function Rankings({ book, date }: Props) {
   const rows = ranking(book, date)
   const index = rows.findIndex((row) => row.id === book.id)
-  const own = index >= 0 ? rows[index] : undefined
+  const own = book.ownRank ?? (index >= 0 ? rows[index] : undefined)
+  const rank = own?.rank ?? (index >= 0 ? index + 1 : undefined)
   return (
     <section className="h-full w-[740px] rounded-xl border-2 px-7 pt-[22px]">
       <h3 className="mb-[27px] text-[24px] font-bold">
@@ -55,7 +63,7 @@ function Rankings({ book, date }: Props) {
               background: ['#ffdc80', '#d7dfe6', '#e8b188'][i] ?? (i % 2 ? '#f6ebd5' : '#fffbf0'),
             }}
           >
-            <span className="w-[50px] text-2xl">{i + 1}</span>
+            <span className="w-[50px] text-2xl">{row?.rank ?? i + 1}</span>
             <span className="w-[134px] truncate">{row?.name ?? '—'}</span>
             {row?.title !== undefined && (
               <span className="text-muted text-[16px]">〈{challenges[row.title][1]}〉</span>
@@ -65,7 +73,7 @@ function Rankings({ book, date }: Props) {
         )
       })}
       <div className="border-ink bg-pine text-paper mt-8 flex h-[70px] items-center gap-7 rounded-[10px] border-2 px-5 text-[19px] font-bold">
-        내 순위 <strong className="text-[26px]">{own ? index + 1 + '위' : '—'}</strong>
+        내 순위 <strong className="text-[26px]">{rank ? rank + '위' : '—'}</strong>
         <span className="max-w-[160px] truncate">{book.name}</span>
         {book.title !== undefined && (
           <span className="text-base">〈{challenges[book.title][1]}〉</span>
@@ -132,11 +140,19 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                 )}
                 {challenges.map(([award, title, description], id) => {
                   const has = awards.includes(id)
-                  if (received && !has) return null
+                  if ((received && !has) || (!book.received && id >= 6)) return null
                   const selected = has ? book.title === id : book.pinned === id
-                  const label = has ? (selected ? '해제' : '달기') : selected ? '고정됨' : '고정'
+                  const label = has
+                    ? selected
+                      ? book.received
+                        ? '장착 중'
+                        : '해제'
+                      : '달기'
+                    : selected
+                      ? '고정됨'
+                      : '고정'
                   return (
-                    <article className="mb-4 flex w-[640px] gap-[14px]" key={award}>
+                    <article className="mb-4 flex w-[640px] gap-[14px]" key={award + id}>
                       <Award id={id} />
                       <div className="flex grow items-center justify-between rounded-xl border-2 px-[22px]">
                         <div>
@@ -145,6 +161,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
                         </div>
                         <Button
                           primary={selected}
+                          disabled={!!book.received && selected && has}
                           aria-label={title + ' ' + label}
                           aria-pressed={selected}
                           className="h-11 w-[104px] rounded-full border-2 text-[18px]"
