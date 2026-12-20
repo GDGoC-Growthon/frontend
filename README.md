@@ -34,6 +34,10 @@ npm run dev
 VITE_API_BASE_URL=http://127.0.0.1:18579/api/v1 VITE_POMOGO_INTEGRATION=1 npm test
 ```
 
+## Vercel 배포
+
+Vercel 프로젝트에서 프레임워크를 Vite로 선택하고 Production 환경 변수 `API_BASE_URL`에 백엔드 주소를 `/api/v1`까지 입력한 뒤 배포하세요. 배포 환경에서는 `VITE_API_BASE_URL`을 비워 두세요. 브라우저가 같은 도메인의 `/api/v1`로 요청하고, Vercel 함수가 서버로 전달합니다. Preview에도 연결하려면 해당 환경에 별도로 `API_BASE_URL`을 등록하세요.
+
 ## 이용 흐름
 
 - **등교** — 학생증으로 로그인하거나 입학 신청을 합니다. 승인 후 계단 8컷이 0.15초 간격으로 재생됩니다.
