@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ApiError, authenticate, demo, type Client } from '../../api/client'
+import { enableSound } from '../session/sound'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { enroll, login, validate, type Application, type Student } from './accounts'
@@ -36,7 +37,10 @@ export function Admission({ onEnter }: Props) {
         <>
           <h1 className="sr-only">뽀모고</h1>
           <button
-            onClick={() => setStep('login')}
+            onClick={() => {
+              enableSound()
+              setStep('login')
+            }}
             className="absolute top-[899px] left-[760px] drop-shadow-[2px_4px_0_#2e1f14bf]"
           >
             <img src="/art/enter.svg" width="400" alt="등교하기" />

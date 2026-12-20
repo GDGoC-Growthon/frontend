@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { initialSession, readySeconds } from '../features/session/session'
+import * as sound from '../features/session/sound'
 import { Attendance } from '../features/session/Attendance'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
@@ -332,6 +333,19 @@ it('게시판에서 권한 요청이 진행되는 동안 중복 클릭을 막고
   expect(requestPermission).toHaveBeenCalledOnce()
   click('◀ 쉬는 시간')
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('시작 종과 쉬는 시간 종은 전환당 한 번씩 울리고 30초 전 안내음은 별도로 울린다', () => {
+  const ring = vi.spyOn(sound, 'ring')
+  begin()
+  advance(readySeconds - 2)
+  advance(2)
+  click('수업 넘기기')
+  advance(4)
+  advance(570)
+  advance(30)
+  advance(readySeconds - 2)
+  expect(ring.mock.calls).toEqual([['start'], ['finish'], ['soon'], ['start']])
 })
 
 it.each([25, 50] as const)(
