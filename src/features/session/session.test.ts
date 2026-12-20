@@ -73,3 +73,12 @@ it('중복 넘기기는 다음 단계에 적용되지 않고, 출석 확인 중�
   expect(next.phase).toBe('ready')
   expect(sessionReducer(next, { type: 'skip', phase: 'break' })).toBe(next)
 })
+
+it('호명 응답 기한이 지난 탭은 첫 클릭만 처리하고 늦은 응답으로 벌칙을 닫을 수 없다', () => {
+  const check = sessionReducer(start(25), { type: 'check', replyBy: 30000 })
+  const delayed = tick(check, 75)
+  expect(delayed.studied).toBe(30)
+  const late = sessionReducer(delayed, { type: 'reply', at: 30000 })
+  expect(late.interruption).toBe('warning')
+  expect(sessionReducer(late, { type: 'reply', at: 31000 })).toBe(late)
+})

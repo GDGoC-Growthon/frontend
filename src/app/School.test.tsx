@@ -404,3 +404,28 @@ it('쉬는 시간에 내 자리로 돌아가 E로 앉고 다시 일어날 수 �
   hold('KeyW', 1200)
   expect(player()).not.toBeNull()
 })
+
+it('알림을 허용해도 교실에서 응답하면 알림이 닫히고 30초 후 경고가 발생하지 않는다', () => {
+  const close = vi.fn()
+  class Prompt {
+    static permission = 'granted'
+    close = close
+  }
+  vi.stubGlobal('Notification', Prompt)
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  begin()
+  advance(readySeconds)
+  click('컴퓨터 공부 모드로 전환')
+  vi.mocked(document.hasFocus).mockReturnValue(false)
+  fireEvent.blur(window)
+  advance(30)
+  expect(screen.getByText('응답 시간 30초')).toBeDefined()
+  expect(screen.queryByRole('button', { name: '수업 넘기기' })).toBeNull()
+  advance(16)
+  expect(screen.getByText('응답 시간 14초')).toBeDefined()
+  click('네!')
+  expect(close).toHaveBeenCalledOnce()
+  advance(15)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(load(student).days[dateKey()].seconds).toBe(61)
+})
