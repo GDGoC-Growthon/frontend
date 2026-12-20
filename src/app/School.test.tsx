@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { readySeconds } from '../features/session/session'
+import { initialSession, readySeconds } from '../features/session/session'
+import { Attendance } from '../features/session/Attendance'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
 
@@ -428,4 +429,32 @@ it('알림을 허용해도 교실에서 응답하면 알림이 닫히고 30초 �
   advance(15)
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(load(student).days[dateKey()].seconds).toBe(61)
+})
+
+it('깜지에서 다음 문장을 클릭하면 입력칸으로 돌아가고 마지막 문장은 한 번만 제출한다', () => {
+  const resume = vi.fn()
+  const lines = ['첫 문장', '둘째 문장', '셋째 문장']
+  render(
+    <Attendance
+      name={student.name}
+      teacherX={800}
+      resume={resume}
+      session={{
+        ...initialSession(),
+        phase: 'class',
+        interruption: 'copy',
+        penalty: { inspectionId: 1, copySentences: lines },
+      }}
+    />,
+  )
+  for (const [index, value] of lines.entries()) {
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value } })
+    const button = screen.getByRole('button', { name: index < 2 ? '다음 문장' : '깜지 완료' })
+    button.focus()
+    fireEvent.click(button)
+    if (index < 2) expect(document.activeElement).toBe(input)
+    else fireEvent.click(button)
+  }
+  expect(resume).toHaveBeenCalledOnce()
 })

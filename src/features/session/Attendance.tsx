@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../../shared/Button'
 import { Modal, Panel } from '../../shared/Modal'
 import { clock, responseSeconds, type Session } from './session'
@@ -13,15 +13,20 @@ function CopyExercise({
   const [line, setLine] = useState(0)
   const phrase = phrases[line]
   const [value, setValue] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const [submitting, setSubmitting] = useState(false)
   return (
     <Panel label="벌칙 · 깜지" width={1100} height={560}>
       <form
         className="px-[46px] pt-[34px]"
         onSubmit={(e) => {
           e.preventDefault()
-          if (value !== phrase) return
-          if (line + 1 === phrases.length) resume()
-          else {
+          if (submitting || value !== phrase) return
+          if (line + 1 === phrases.length) {
+            setSubmitting(true)
+            resume()
+          } else {
+            input.current?.focus()
             setLine(line + 1)
             setValue('')
           }
@@ -45,6 +50,8 @@ function CopyExercise({
             ))}
           </div>
           <input
+            ref={input}
+            readOnly={submitting}
             id="penalty"
             className="caret-ink relative size-full px-7 text-transparent"
             maxLength={phrase.length + 10}
@@ -58,9 +65,9 @@ function CopyExercise({
           primary
           type="submit"
           className="mx-auto mt-[112px] block h-[70px] w-[320px] text-2xl"
-          disabled={value !== phrase}
+          disabled={submitting || value !== phrase}
         >
-          {line + 1 === phrases.length ? '깜지 완료' : '다음 문장'}
+          {submitting ? '제출 중…' : line + 1 === phrases.length ? '깜지 완료' : '다음 문장'}
         </Button>
       </form>
     </Panel>
