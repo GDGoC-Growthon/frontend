@@ -31,6 +31,9 @@
 .teacher {
   clip-path: inset(0 42px 0 0);
 }
+.hotspot:is(:hover, :focus-visible) {
+  z-index: 5;
+}
 .hotspot .hint {
   display: none;
   position: absolute;
@@ -52,5 +55,4 @@
 .hotspot:is(:hover, :focus-visible) .hint {
   display: grid;
   place-items: center;
-  z-index: 5;
 }

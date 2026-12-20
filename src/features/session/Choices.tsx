@@ -61,7 +61,11 @@ export function Choices({ session: s, dispatch, name }: Props) {
         <Modal label="낮잠" tone="night">
           {alarm ? (
             <>
-              <img className="absolute inset-0" src="/art/chime.svg" alt="" />
+              <img
+                className="absolute inset-0"
+                src={alarm === 1 ? '/art/chime.svg' : '/art/chime-' + alarm + '.svg'}
+                alt=""
+              />
               <section
                 role="alert"
                 className="card relative mb-[60px] h-[300px] w-[640px] pt-14 text-center"

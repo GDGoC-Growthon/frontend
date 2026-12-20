@@ -35,11 +35,11 @@ export function NotificationGuide({
       <div className="text-center">
         {blocked ? (
           <>
-            <h3 className="mt-14 text-[26px] font-bold">알림이 차단되어 있어요</h3>
-            <p className="mt-6 flex items-center justify-center gap-2 text-[26px]">
+            <h3 className="mt-[60px] text-[34px] font-bold">알림이 차단되어 있어요</h3>
+            <p className="mt-7 flex items-center justify-center gap-3 text-[36px]">
               {'Notification' in window ? (
                 <>
-                  크롬 주소창 왼쪽 <img width="40" src="/art/site-settings.svg" alt="사이트 정보" />{' '}
+                  크롬 주소창 왼쪽 <img width="52" src="/art/site-settings.svg" alt="사이트 정보" />{' '}
                   아이콘 &gt; 알림 &gt; 허용으로 바꿔 주세요
                 </>
               ) : (
@@ -47,7 +47,7 @@ export function NotificationGuide({
               )}
             </p>
             {stillBlocked && (
-              <p role="alert" className="text-alert mt-5 text-[20px] font-bold">
+              <p role="alert" className="text-alert mt-2 text-[20px] font-bold">
                 아직 알림이 꺼져 있어요. 사이트의 알림 권한을 확인해 주세요.
               </p>
             )}

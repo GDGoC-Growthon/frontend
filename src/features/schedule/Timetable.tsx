@@ -18,12 +18,12 @@ export function Timetable({ minutes, session, compact = false }: Props) {
   const past = session?.optional || session?.completed === 2
   const [studySize, restSize] = compact
     ? short
-      ? [12, 12]
+      ? [11, 9.5]
       : [16, 13.4]
     : short
       ? [18, 15]
       : [24, 19]
-  const rowHeight = compact ? (short ? 20 : 36) : short ? 38 : 66
+  const rowHeight = compact ? (short ? 18.25 : 36) : short ? 38 : 66
   return (
     <div
       className={
@@ -71,7 +71,19 @@ export function Timetable({ minutes, session, compact = false }: Props) {
                   <span className={compact && rest ? 'text-[#406553]' : ''}>
                     {rest ? '쉬는 시간' : ((i / 2 + 1) * minutes) / 50 + '교시'}
                   </span>
-                  <span className={compact && !short ? 'text-[14.6px]' : rest ? 'font-normal' : ''}>
+                  <span
+                    className={
+                      compact
+                        ? short
+                          ? rest
+                            ? 'text-[10px]'
+                            : 'text-[10.5px]'
+                          : 'text-[14.6px]'
+                        : rest
+                          ? 'font-normal'
+                          : ''
+                    }
+                  >
                     {rest ? minutes / 5 + '분' : '공부 ' + minutes + '분'}
                   </span>
                 </div>
@@ -79,7 +91,7 @@ export function Timetable({ minutes, session, compact = false }: Props) {
             })}
           </div>
           <div
-            style={{ height: compact ? (short ? 38 : 52) : short ? 84 : 124 }}
+            style={{ height: compact ? 52 : short ? 84 : 124 }}
             className={`relative grid place-items-center rounded font-bold ${compact ? 'mt-1.5 text-[16px]' : 'mt-[14px] text-[24px]'} ${session?.optional ? 'bg-pine text-paper' : compact ? 'text-[#406553]' : ''}`}
           >
             {!session?.optional && <DashedBorder radius={6} dash={compact ? '6 4' : '10 8'} />} 자율
