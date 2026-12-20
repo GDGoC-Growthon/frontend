@@ -1,3 +1,4 @@
+import type { SchoolServer } from '../../api/school'
 import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
 import {
   alarmNumber,
@@ -19,27 +20,33 @@ function chime(s: Session) {
   return 0
 }
 
-export function useSession(name: string, computer: boolean, streak: number) {
-  const [session, dispatch] = useReducer(sessionReducer, streak, initialSession)
+export function useSession(name: string, computer: boolean, streak: number, server?: SchoolServer) {
+  const [local, localDispatch] = useReducer(sessionReducer, streak, initialSession)
+  const session = server?.snapshot().session ?? local
+  const dispatch = server?.dispatch ?? localDispatch
   const outside = useRef<number | null>(null)
-  const checks = useRef<number[]>([])
+  const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
   const pending = useRef<{ message: Notification; deadline: number } | null>(null)
   const sound = chime(session)
   useEffect(() => {
     if (sound) ring(typeof sound === 'number')
   }, [sound])
 
+  const periodId = server?.snapshot().period?.sessionId
   const studying = session.phase === 'class'
   const checking = studying && !session.interruption
   const length = duration(session)
   useEffect(() => {
     if (!studying) return
     // One unpredictable check per 25-minute interval, leaving 30s to answer.
-    checks.current = Array.from(
-      { length: length / 1500 },
-      (_, i) => i * 1500 + 30 + Math.floor(Math.random() * 1400),
-    )
-  }, [studying, length])
+    checks.current = [
+      ...(server?.snapshot().period?.scheduledInspections ??
+        Array.from({ length: length / 1500 }, (_, i) => ({
+          inspectionId: i,
+          scheduledSecond: i * 1500 + 30 + Math.floor(Math.random() * 1400),
+        }))),
+    ]
+  }, [studying, length, server, periodId])
   useEffect(() => {
     if (!checking) return
     return () => {
@@ -69,7 +76,7 @@ export function useSession(name: string, computer: boolean, streak: number) {
       document.removeEventListener('visibilitychange', track)
       outside.current = null
     }
-  }, [checking, computer])
+  }, [checking, computer, dispatch])
 
   const inspect = useEffectEvent((now: number, seconds: number) => {
     if (!checking) return
@@ -80,9 +87,13 @@ export function useSession(name: string, computer: boolean, streak: number) {
       return
     }
     if (session.elapsed + seconds >= length) return
-    if (!checks.current.length || checks.current[0] > session.elapsed + seconds) return
+    const scheduled = checks.current[0]
+    if (!scheduled || scheduled.scheduledSecond > session.elapsed + seconds || pending.current)
+      return
     checks.current.shift()
-    if (!computer || outside.current === null || pending.current) return
+    const ask = computer && outside.current !== null
+    server?.inspect(scheduled.inspectionId, ask)
+    if (!ask) return
     if (notificationsEnabled()) {
       try {
         const message = new Notification('뽀모고등학교', {
@@ -93,6 +104,7 @@ export function useSession(name: string, computer: boolean, streak: number) {
         message.onclick = () => {
           if (pending.current?.message !== message) return
           if (Date.now() >= pending.current.deadline) dispatch({ type: 'missed' })
+          else server?.answer()
           pending.current = null
           window.focus()
           message.close()
@@ -121,6 +133,6 @@ export function useSession(name: string, computer: boolean, streak: number) {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [])
+  }, [dispatch])
   return { session, dispatch }
 }

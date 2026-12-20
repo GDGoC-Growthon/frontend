@@ -1,3 +1,6 @@
+import { localServer, type Client } from '../api/client'
+import { SchoolServer } from '../api/school'
+import { OnlineSchool } from './OnlineSchool'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Student } from '../features/admission/accounts'
 import { Classroom } from '../features/classroom/Classroom'
@@ -17,13 +20,25 @@ import { useSession } from '../features/session/useSession'
 
 const alertMessage = '알림이 켜졌어요'
 type Dialog = 'board' | 'goal' | 'timetable' | 'quit'
-export function School({ student, exit }: { student: Student; exit: () => void }) {
-  const [initial] = useState(() => load(student))
-  const [computer, setComputer] = useState(false)
+type SchoolProps = { student: Student; exit: () => void }
+export function School({ client, ...props }: SchoolProps & { client?: Client }) {
+  if (client)
+    return (
+      <OnlineSchool client={client} exit={props.exit}>
+        {(server) => <SchoolView {...props} server={server} />}
+      </OnlineSchool>
+    )
+  return <SchoolView {...props} />
+}
+function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolServer }) {
+  const remote = server?.snapshot()
+  const [initial] = useState(() => remote?.book ?? load(student))
+  const [localComputer, setComputer] = useState(false)
+  const computer = remote?.computer ?? localComputer
   const [alerts, setAlerts] = useState(notificationsEnabled)
   const [toast, setToast] = useState('')
   const toastTimer = useRef<number>(0)
-  const { session: s, dispatch } = useSession(student.name, computer, initial.streak)
+  const { session: s, dispatch } = useSession(student.name, computer, initial.streak, server)
   const [overlay, setOverlay] = useState<{
     dialog: Dialog
     phase: typeof s.phase
@@ -33,7 +48,12 @@ export function School({ student, exit }: { student: Student; exit: () => void }
     overlay?.phase === s.phase && overlay.period === s.completed && !s.interruption
       ? overlay.dialog
       : undefined
-  const { book, date, change } = useRecordBook(initial, s, alerts)
+  const local = useRecordBook(initial, s, alerts)
+  const { book, date } = remote ?? local
+  const change = server?.change ?? local.change
+  useEffect(() => {
+    server?.syncAlerts(alerts)
+  }, [alerts, server])
   const day = book.days[date]
   const scene = s.phase === 'early' && s.earlyFrom ? { ...s, phase: s.earlyFrom } : s
   const refresh = useEffectEvent(() => {
@@ -64,6 +84,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
     }
   }, [])
   function open(dialog: Dialog) {
+    if (dialog === 'board' || dialog === 'timetable') server?.refresh(dialog)
     setOverlay({ dialog, phase: s.phase, period: s.completed })
   }
   function cancel() {
@@ -76,7 +97,8 @@ export function School({ student, exit }: { student: Student; exit: () => void }
   }
   function toggle() {
     announce(computer ? '필기공부 모드: 화면 이탈 검사' : '컴퓨터 공부 모드: 랜덤 호명 검사')
-    setComputer(!computer)
+    if (server) server.toggle(!computer)
+    else setComputer(!computer)
   }
   return (
     <Classroom
@@ -92,6 +114,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           start={(minutes) => {
             enableSound()
             setAlerts(notificationsEnabled())
+            server?.syncAlerts(notificationsEnabled())
             dispatch({ type: 'start', minutes })
           }}
         />
@@ -109,6 +132,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
         </>
       )}
       {import.meta.env.DEV &&
+        (!server || localServer) &&
         !modal &&
         !s.interruption &&
         (s.phase === 'class' || s.phase === 'break') && (
@@ -151,6 +175,7 @@ export function School({ student, exit }: { student: Student; exit: () => void }
           goal={book.goal}
           cancel={cancel}
           save={(goal) => {
+            if (server) return server.change({ goal }, cancel)
             change({ goal })
             cancel()
           }}

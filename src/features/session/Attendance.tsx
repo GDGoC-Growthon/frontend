@@ -3,8 +3,15 @@ import { Button } from '../../shared/Button'
 import { Modal, Panel } from '../../shared/Modal'
 import { clock, type Session } from './session'
 
-const phrase = '공부 중 딴짓을 하지 않겠습니다'
-function CopyExercise({ resume }: { resume: () => void }) {
+function CopyExercise({
+  resume,
+  phrases = ['공부 중 딴짓을 하지 않겠습니다'],
+}: {
+  resume: () => void
+  phrases?: string[]
+}) {
+  const [line, setLine] = useState(0)
+  const phrase = phrases[line]
   const [value, setValue] = useState('')
   return (
     <Panel label="벌칙 · 깜지" width={1100} height={560}>
@@ -12,11 +19,16 @@ function CopyExercise({ resume }: { resume: () => void }) {
         className="px-[46px] pt-[34px]"
         onSubmit={(e) => {
           e.preventDefault()
-          if (value === phrase) resume()
+          if (value !== phrase) return
+          if (line + 1 === phrases.length) resume()
+          else {
+            setLine(line + 1)
+            setValue('')
+          }
         }}
       >
         <label htmlFor="penalty" className="text-muted text-xl">
-          흐린 문장을 똑같이 따라 쓰세요
+          흐린 문장을 똑같이 따라 쓰세요 {phrases.length > 1 && line + 1 + ' / ' + phrases.length}
         </label>
         <p className="mt-[26px] flex h-[90px] items-center rounded-lg border-2 px-7 text-[28px] text-[#877966]">
           {phrase}
@@ -48,7 +60,7 @@ function CopyExercise({ resume }: { resume: () => void }) {
           className="mx-auto mt-[112px] block h-[70px] w-[320px] text-2xl"
           disabled={value !== phrase}
         >
-          깜지 완료
+          {line + 1 === phrases.length ? '깜지 완료' : '다음 문장'}
         </Button>
       </form>
     </Panel>
@@ -68,7 +80,7 @@ export function Attendance({
 }) {
   switch (s.interruption) {
     case 'copy':
-      return <CopyExercise resume={resume} />
+      return <CopyExercise resume={resume} phrases={s.penalty?.copySentences} />
     case 'away':
       return (
         <Modal label="자리 비움">

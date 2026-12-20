@@ -29,6 +29,8 @@ export type Session = {
   earlyFrom?: 'class' | 'break'
   interruption?: Interruption
   pausedFor: number
+  remainingToiletChances?: number
+  penalty?: { inspectionId: number; copySentences: string[] }
 }
 export function initialSession(cleanStreak = 0): Session {
   return {
@@ -51,8 +53,9 @@ export const duration = (s: Session) => s.minutes * 60
 export const breakLength = (s: Session) => duration(s) / 5
 export const canLeave = (s: Session) =>
   s.phase === 'class' &&
-  s.completed >= 1 &&
-  s.passesUsed < Math.floor(s.completed) &&
+  (s.remainingToiletChances !== undefined
+    ? s.remainingToiletChances > 0
+    : s.passesUsed < Math.floor(s.completed)) &&
   !s.interruption
 export const alarmNumber = (s: Session) => Math.max(0, Math.floor((s.elapsed - 1200) / 60) + 1)
 export function clock(seconds: number) {
@@ -63,7 +66,7 @@ export function studyTime(seconds: number) {
   return Math.floor(seconds / 3600) + '시간 ' + (Math.floor(seconds / 60) % 60) + '분'
 }
 
-type Action =
+export type Action =
   | { type: 'tick'; seconds: number }
   | { type: 'start' | 'extend'; minutes: Minutes }
   | { type: 'go'; phase: 'extra' | 'meal' | 'nap' | 'closing' | 'early' }
