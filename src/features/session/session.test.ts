@@ -31,10 +31,19 @@ describe('정규 시간표', () => {
   it('백그라운드 지연을 반영하되 선택 화면에서 멈춘다', () => {
     expect(tick(start(25), 10000)).toMatchObject({ phase: 'lunch', studied: 6000 })
   })
-  it('자율 단축 교시 전에는 5분 쉬고 끝나면 다시 자율 선택', () => {
-    const s = sessionReducer(tick(start(50), 8000), { type: 'extend', minutes: 25 })
-    expect(tick(s, 299).phase).toBe('break')
-    expect(tick(s, 300 + readySeconds + 1500 + 4)).toMatchObject({ phase: 'extra', completed: 2.5 })
+  it.each([25, 50] as const)('%i분 시간표 이후 매번 직전 교시만큼 쉰다', (preset) => {
+    let s = sessionReducer(tick(start(preset), 8000), { type: 'go', phase: 'extra' })
+    let previous = preset
+    for (const minutes of [25, 25, 50, 50, 25] as const) {
+      s = sessionReducer(s, { type: 'extend', minutes })
+      const rest = previous === 50 ? 600 : 300
+      expect(tick(s, rest - 1).phase).toBe('break')
+      s = tick(s, rest + readySeconds)
+      expect(s).toMatchObject({ phase: 'class', minutes, elapsed: 0 })
+      s = tick(s, minutes * 60 + 4)
+      expect(s.phase).toBe('extra')
+      previous = minutes
+    }
   })
 })
 describe('검사와 휴식', () => {

@@ -33,7 +33,12 @@ type View = Checkpoint & {
   failure?: Error
   loaded: boolean
 }
-type End = { completedPeriods: number; todayFocusMinutes: number; remainingToiletChances: number }
+type End = { completedPeriods: number; todayFocusMinutes: number }
+type Complete = End & {
+  remainingToiletChances: number
+  breakSeconds: number
+  lunchTimeNext: boolean
+}
 type Failure = {
   inspectionId: number
   warningCount: number
@@ -238,11 +243,22 @@ export class SchoolServer {
   private async finish(s: Session, stop: boolean) {
     const { period, session, date, book, offset } = this.state
     if (!period) return
-    const result = await this.client.request<End>(
-      '/' + period.sessionId + (stop ? '/stop' : '/complete'),
-      'POST',
-      stop ? { elapsedFocusMinutes: Math.floor(session.elapsed / 60) } : undefined,
-    )
+    const path = '/' + period.sessionId
+    let result: End
+    if (stop) {
+      result = await this.client.request<End>(path + '/stop', 'POST', {
+        elapsedFocusMinutes: Math.floor(session.elapsed / 60),
+      })
+    } else {
+      const complete = await this.client.request<Complete>(path + '/complete', 'POST')
+      result = complete
+      s = {
+        ...s,
+        breakSeconds: complete.breakSeconds ?? s.breakSeconds,
+        lunchTimeNext: complete.lunchTimeNext,
+        remainingToiletChances: complete.remainingToiletChances,
+      }
+    }
     const totalStudyMinutes =
       (book.totalSeconds ?? 0) / 60 + result.todayFocusMinutes - book.days[date].seconds / 60
     this.patch({ book: setTotals(book, date, { ...result, totalStudyMinutes }) })
@@ -252,7 +268,6 @@ export class SchoolServer {
       session: {
         ...s,
         completed: result.completedPeriods - offset,
-        remainingToiletChances: result.remainingToiletChances,
       },
     })
     if (!stop) this.refresh('board')
