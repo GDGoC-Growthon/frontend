@@ -107,3 +107,21 @@
     transform: translateX(10px);
   }
 }
+
+.ranking-deadline {
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: #d9eddb;
+  color: var(--color-pine);
+}
+.ranking-deadline[data-tone='today'] {
+  background: #ffe8b9;
+  color: #81440e;
+}
+.ranking-deadline[data-tone='soon'] {
+  background: #ffe0d7;
+  color: var(--color-alert);
+}

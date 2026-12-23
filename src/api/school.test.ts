@@ -34,7 +34,7 @@ it('잠긴 게시판은 순위와 상장을 조회하지 않고 권한이 바뀌
   request.mockImplementation(async (path) => {
     if (path === '/notification') return { notificationAllowed: true }
     if (path === '/award') return { awards: [] }
-    if (path === '/ranking') return { rankings: [], myRank: null }
+    if (path === '/ranking') return { month: 12, rankings: [], myRank: null }
     throw new Error(path)
   })
   server.refresh('board')
@@ -48,6 +48,7 @@ it('잠긴 게시판은 순위와 상장을 조회하지 않고 권한이 바뀌
   )
   expect(server.snapshot().failure).toBeUndefined()
   expect(server.snapshot().book.participates).toBe(true)
+  expect(server.snapshot().book.rankingMonth).toBe(12)
 })
 
 it('서버가 보낸 휴식 시간을 점심, 자율 선택, 재접속 후에도 유지하고 다음 수업에만 SHORT를 보낸다', async () => {

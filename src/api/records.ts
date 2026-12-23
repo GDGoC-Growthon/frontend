@@ -23,7 +23,7 @@ type MonthlyRank = {
   equippedTitle: string | null
   monthlyStudyMinutes: number
 }
-type Ranking = { rankings: MonthlyRank[]; myRank: MonthlyRank | null }
+type Ranking = { month: number; rankings: MonthlyRank[]; myRank: MonthlyRank | null }
 export function awardId(code: string) {
   return awardCodes.findIndex((value) => value === code)
 }
@@ -51,7 +51,14 @@ export function setTotals(
 }
 export async function fetchBoard(client: Client, book: RecordBook): Promise<RecordBook> {
   if (!book.participates) {
-    return { ...book, received: [], title: undefined, ranks: [], ownRank: undefined }
+    return {
+      ...book,
+      received: [],
+      title: undefined,
+      ranks: [],
+      ownRank: undefined,
+      rankingMonth: undefined,
+    }
   }
   const [{ awards }, ranking] = await Promise.all([
     client.request<{ awards: Award[] }>('/award'),
@@ -68,6 +75,7 @@ export async function fetchBoard(client: Client, book: RecordBook): Promise<Reco
     received,
     title: title < 0 ? undefined : title,
     pinned: book.pinned !== undefined && received.includes(book.pinned) ? undefined : book.pinned,
+    rankingMonth: ranking.month,
     ranks: ranking.rankings.map(rank),
     ownRank: ranking.myRank ? rank(ranking.myRank) : undefined,
   }
