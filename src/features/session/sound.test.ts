@@ -22,8 +22,9 @@ it('두 종을 한 번씩 미리 불러오고 수업을 넘기면 시작음을 �
   vi.stubGlobal('fetch', fetchAudio)
   enableSound()
   enableSound()
-  await vi.waitFor(() => expect(decode).toHaveBeenCalledTimes(2))
-  expect(fetchAudio).toHaveBeenCalledTimes(2)
+  const files = Object.keys(import.meta.glob('./audio/alarm-[123].mp3'))
+  await vi.waitFor(() => expect(decode).toHaveBeenCalledTimes(2 + files.length))
+  expect(fetchAudio).toHaveBeenCalledTimes(2 + files.length)
   ring('start')
   expect(first.buffer).toBe(classStart)
   expect(first.start).toHaveBeenCalledOnce()
@@ -33,4 +34,41 @@ it('두 종을 한 번씩 미리 불러오고 수업을 넘기면 시작음을 �
   expect(second.start).toHaveBeenCalledOnce()
   stopBell()
   expect(second.stop).toHaveBeenCalledOnce()
+})
+
+it('파일이 없는 알람도 예약된 음까지 모두 취소한다', async () => {
+  vi.resetModules()
+  const sound = await import('./sound')
+  const stop = vi.fn()
+  class Audio {
+    state = 'running'
+    currentTime = 0
+    resume = vi.fn()
+    createOscillator() {
+      return { start: vi.fn(), stop, frequency: {}, connect: () => ({ connect: vi.fn() }) }
+    }
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+          exponentialRampToValueAtTime: vi.fn(),
+        },
+      }
+    }
+  }
+  vi.stubGlobal('window', { AudioContext: Audio })
+  vi.stubGlobal('AudioContext', Audio)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 404 })),
+  )
+  sound.enableSound()
+  sound.ring('alarm-1')
+  const scheduled = stop.mock.calls.length
+  expect(scheduled).toBeGreaterThan(0)
+  stop.mockClear()
+  sound.stopBell()
+  sound.stopBell()
+  expect(stop).toHaveBeenCalledTimes(scheduled)
 })

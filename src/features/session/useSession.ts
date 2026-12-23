@@ -11,10 +11,10 @@ import {
   type Session,
 } from './session'
 import { notificationsEnabled, showNotice } from './notifications'
-import { ring, stopBell } from './sound'
+import { alarms, ring, stopBell } from './sound'
 
 function chime(s: Session) {
-  if (s.phase === 'nap') return alarmNumber(s)
+  if (s.phase === 'nap') return alarms[alarmNumber(s) - 1]
   if (s.phase === 'ready' && s.elapsed >= readySeconds - 2) return 'start'
   if (s.phase === 'finished') return 'finish'
   if (s.phase === 'break' && breakLength(s) - s.elapsed <= 30) return 'soon'
@@ -29,7 +29,8 @@ export function useSession(name: string, computer: boolean, streak: number, serv
   const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
   const sound = chime(session)
   useEffect(() => {
-    if (sound) ring(typeof sound === 'number' ? 'alarm' : sound)
+    if (sound) ring(sound)
+    if (session.phase === 'nap' && sound) return stopBell
     if (session.phase === 'early') stopBell()
   }, [sound, session.phase])
   useEffect(() => stopBell, [])

@@ -556,3 +556,21 @@ it.each([false, true])(
     expect(messages).toHaveLength(2)
   },
 )
+
+it('낮잠 알람은 단계별로 재생하고 다음 단계와 기상 시 이전 소리를 멈춘다', () => {
+  const ring = vi.spyOn(sound, 'ring')
+  const stop = vi.spyOn(sound, 'stopBell')
+  begin()
+  advance(7000)
+  fireEvent.click(screen.getByRole('button', { name: /엎드려 자기/ }))
+  advance(1199)
+  expect(ring).not.toHaveBeenCalled()
+  advance(1)
+  advance(60)
+  advance(60)
+  expect(ring.mock.calls).toEqual([['alarm-1'], ['alarm-2'], ['alarm-3']])
+  expect(stop).toHaveBeenCalledTimes(2)
+  click('일어났어요')
+  expect(stop).toHaveBeenCalledTimes(3)
+  expect(screen.getByRole('dialog', { name: '자율 선택' })).toBeDefined()
+})

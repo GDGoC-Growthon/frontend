@@ -1,10 +1,21 @@
 import classStart from './audio/class-start.mp3'
 import breakTime from './audio/break.mp3'
 
-type Bell = 'start' | 'finish'
+export const alarms = ['alarm-1', 'alarm-2', 'alarm-3'] as const
+type Bell = 'start' | 'finish' | (typeof alarms)[number]
+const alarmFiles = import.meta.glob<string>('./audio/alarm-*.mp3', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
 const bells = new Map<Bell, AudioBuffer>()
 let context: AudioContext | undefined
-let playing: AudioBufferSourceNode | undefined
+const playing = new Set<AudioScheduledSourceNode>()
+
+function track(source: AudioScheduledSourceNode) {
+  playing.add(source)
+  source.onended = () => playing.delete(source)
+}
 
 async function preload(audio: AudioContext, cue: Bell, url: string) {
   try {
@@ -21,28 +32,33 @@ export function enableSound() {
     context = new AudioContext()
     void preload(context, 'start', classStart)
     void preload(context, 'finish', breakTime)
+    for (const cue of alarms) {
+      const url = alarmFiles['./audio/' + cue + '.mp3']
+      if (url) void preload(context, cue, url)
+    }
   }
   void context.resume()
 }
 
 export function stopBell() {
-  playing?.stop()
-  playing = undefined
+  playing.forEach((source) => source.stop())
+  playing.clear()
 }
 
-export function ring(cue: Bell | 'soon' | 'alarm') {
+export function ring(cue: Bell | 'soon') {
   if (!context || context.state !== 'running') return
   stopBell()
-  const buffer = cue === 'start' || cue === 'finish' ? bells.get(cue) : undefined
+  const buffer = cue === 'soon' ? undefined : bells.get(cue)
   if (buffer) {
-    playing = context.createBufferSource()
-    playing.buffer = buffer
-    playing.connect(context.destination)
-    playing.start()
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.connect(context.destination)
+    source.start()
+    track(source)
     return
   }
 
-  const alarm = cue === 'alarm'
+  const alarm = cue.startsWith('alarm-')
   const tones = alarm ? [880, 659, 880, 659, 880, 659] : [659, 523, 587, 392]
   const start = context.currentTime
   for (const [i, frequency] of tones.entries()) {
@@ -54,6 +70,7 @@ export function ring(cue: Bell | 'soon' | 'alarm') {
     volume.gain.linearRampToValueAtTime(0.13, at + 0.02)
     volume.gain.exponentialRampToValueAtTime(0.001, at + 0.85)
     note.connect(volume).connect(context.destination)
+    track(note)
     note.start(at)
     note.stop(at + 0.86)
   }
