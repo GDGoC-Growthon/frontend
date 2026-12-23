@@ -5,6 +5,7 @@ import { initialSession, readySeconds } from '../features/session/session'
 import * as sound from '../features/session/sound'
 import { Report } from '../features/records/Report'
 import { Attendance } from '../features/session/Attendance'
+import { Client } from '../api/client'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
 
@@ -592,4 +593,70 @@ it('상장이 없는 종례에는 장식과 상장 넘기기를 표시하지 않
   expect(screen.getByText('받은 상장이 없어요')).toBeDefined()
   expect(document.querySelector('.award-stars')).toBeNull()
   expect(screen.queryByRole('button', { name: '다음 상장' })).toBeNull()
+})
+
+it('컴퓨터 모드 저장을 기다리는 동안 이탈해도 같은 호명 안내를 복귀까지 유지한다', async () => {
+  const close = vi.fn()
+  const sent = vi.fn()
+  class Notice {
+    static permission = 'granted'
+    close = close
+    constructor(_title: string, options: NotificationOptions) {
+      sent(options.body)
+    }
+  }
+  vi.stubGlobal('Notification', Notice)
+  const client = new Client({
+    userId: 1,
+    name: student.name,
+    accessToken: 'test',
+    refreshToken: 'test',
+  })
+  const day = {
+    dailyRecordId: 42,
+    studyDate: dateKey(),
+    completedPeriods: 0,
+    targetPeriods: 2,
+    todayFocusMinutes: 0,
+    totalStudyMinutes: 0,
+    notificationAllowed: true,
+  }
+  let confirm!: () => void
+  const request = vi.spyOn(client, 'request').mockImplementation(async (path) => {
+    if (path === '/home' || path === '/timetable') return day
+    if (path === '/blackboard') return {}
+    if (path === '/award') return { awards: [] }
+    if (path === '/ranking') return { month: 12, rankings: [], myRank: null }
+    if (path === '/start')
+      return { sessionId: 5, scheduledInspections: [], remainingToiletChances: 0 }
+    if (path === '/5/mode')
+      return new Promise<void>((resolve) => {
+        confirm = resolve
+      })
+    throw new Error(path)
+  })
+  await act(async () => {
+    render(<School student={client.student} client={client} exit={vi.fn()} />)
+  })
+  fireEvent.click(screen.getByRole('button', { name: /50분 \/ 10분/ }))
+  await act(async () => {
+    click('시작')
+  })
+  await act(async () => {
+    advance(readySeconds)
+  })
+  click('컴퓨터 공부 모드로 전환')
+  expect(request).toHaveBeenCalledWith('/5/mode', 'PATCH', { studyMode: 'PC' })
+  vi.mocked(document.hasFocus).mockReturnValue(false)
+  fireEvent.blur(window)
+  expect(sent).toHaveBeenCalledWith(expect.stringContaining('호명'))
+  await act(async () => {
+    confirm()
+  })
+  fireEvent(document, new Event('visibilitychange'))
+  expect(sent).toHaveBeenCalledOnce()
+  expect(close).not.toHaveBeenCalled()
+  vi.mocked(document.hasFocus).mockReturnValue(true)
+  fireEvent.focus(window)
+  expect(close).toHaveBeenCalledOnce()
 })

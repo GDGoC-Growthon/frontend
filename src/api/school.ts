@@ -28,6 +28,7 @@ type Checkpoint = {
   offset: number
 }
 type View = Checkpoint & {
+  pendingComputer?: boolean
   date: string
   book: RecordBook
   failure?: Error
@@ -91,7 +92,7 @@ export class SchoolServer {
     this.state = { ...this.state, ...next }
     this.listeners.forEach((fn) => fn())
   }
-  private update(next: Partial<Checkpoint>) {
+  private update(next: Partial<Checkpoint> & Pick<View, 'pendingComputer'>) {
     this.patch(next)
     const { session, period, dailyRecordId, computer, call, awaySince, offset } = this.state
     try {
@@ -216,13 +217,26 @@ export class SchoolServer {
     })
   }
   toggle = (computer: boolean) => {
+    const { period, session, pendingComputer, failure } = this.state
+    if (
+      !period ||
+      session.phase !== 'class' ||
+      session.interruption ||
+      failure ||
+      pendingComputer !== undefined
+    )
+      return
+    // Use the selection for immediate departures. Only persist it after PATCH succeeds.
+    this.patch({ pendingComputer: computer })
     this.submit(async () => {
-      const { period, session } = this.state
-      if (!period || session.phase !== 'class' || session.interruption) return
+      if (this.state.period?.sessionId !== period.sessionId || this.state.session.interruption) {
+        this.patch({ pendingComputer: undefined })
+        return
+      }
       await this.client.request('/' + period.sessionId + '/mode', 'PATCH', {
         studyMode: mode(computer),
       })
-      this.update({ computer })
+      this.update({ computer, pendingComputer: undefined })
     })
   }
 

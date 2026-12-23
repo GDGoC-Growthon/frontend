@@ -62,6 +62,8 @@ export function useSession(name: string, computer: boolean, streak: number, serv
     })
   }, [dispatch, replyBy, name])
 
+  // Changing mode must not tear down the active notice or reset the departure time.
+  const isComputer = useEffectEvent(() => computer)
   useEffect(() => {
     if (!checking) return
     let closeNotice: (() => void) | undefined
@@ -73,7 +75,7 @@ export function useSession(name: string, computer: boolean, streak: number, serv
         if (event) {
           closeNotice = showNotice(
             'away',
-            computer
+            isComputer()
               ? '수업이 진행 중이에요. 선생님의 호명을 놓치지 마세요!'
               : '수업 중이에요! 10초 안에 교실로 돌아와 주세요.',
           )
@@ -82,7 +84,7 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       }
       closeNotice?.()
       closeNotice = undefined
-      if (!computer && outside.current !== null && Date.now() - outside.current > 10000)
+      if (!isComputer() && outside.current !== null && Date.now() - outside.current > 10000)
         dispatch({ type: 'caught' })
       outside.current = null
     }
@@ -97,7 +99,7 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       closeNotice?.()
       outside.current = null
     }
-  }, [checking, computer, dispatch])
+  }, [checking, dispatch])
 
   const inspect = useEffectEvent((now: number, seconds: number) => {
     if (replyBy && now >= replyBy) {

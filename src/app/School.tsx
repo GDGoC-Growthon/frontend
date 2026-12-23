@@ -33,7 +33,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
   const remote = server?.snapshot()
   const [initial] = useState(() => remote?.book ?? load(student))
   const [localComputer, setComputer] = useState(false)
-  const computer = remote?.computer ?? localComputer
+  const computer = remote?.pendingComputer ?? remote?.computer ?? localComputer
   const [alerts, setAlerts] = useState(notificationsEnabled)
   const [toast, setToast] = useState('')
   const toastTimer = useRef<number>(0)
@@ -127,6 +127,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
           <Controls
             session={scene}
             computer={computer}
+            changingMode={remote?.pendingComputer !== undefined}
             toggle={toggle}
             leave={() => dispatch({ type: 'leave' })}
             quit={() => open('quit')}

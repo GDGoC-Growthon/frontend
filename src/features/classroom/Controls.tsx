@@ -4,11 +4,12 @@ import { canLeave, clock, duration, type Session } from '../session/session'
 interface Props {
   session: Session
   computer: boolean
+  changingMode: boolean
   toggle: () => void
   leave: () => void
   quit: () => void
 }
-export function Controls({ session: s, computer, toggle, leave, quit }: Props) {
+export function Controls({ session: s, computer, changingMode, toggle, leave, quit }: Props) {
   const available = canLeave(s)
   const studying = s.phase === 'class'
   const interactive = studying || s.phase === 'break'
@@ -16,7 +17,7 @@ export function Controls({ session: s, computer, toggle, leave, quit }: Props) {
     <>
       <button
         className="absolute bottom-[22px] left-[52px] h-[106px] w-[104px]"
-        disabled={!studying || !!s.interruption}
+        disabled={!studying || !!s.interruption || changingMode}
         onClick={toggle}
         aria-label={computer ? '필기 모드로 전환' : '컴퓨터 공부 모드로 전환'}
       >
