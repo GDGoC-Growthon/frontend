@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
+import { NotificationTest } from '../schedule/NotificationTest'
 import { NotificationGuide } from '../schedule/Setup'
 import { requestAlerts } from '../session/notifications'
 import { studyTime } from '../session/session'
@@ -140,7 +141,9 @@ function Rankings({ book, onMonthChange }: Pick<BoardProps, 'book' | 'onMonthCha
 
 export function Board({ book, date, close, change, enable, toast, onMonthChange }: BoardProps) {
   const [received, filter] = useState(false)
-  const [permissionStep, setPermissionStep] = useState<'idle' | 'pending' | 'blocked'>('idle')
+  const [permissionStep, setPermissionStep] = useState<'idle' | 'pending' | 'blocked' | 'test'>(
+    'idle',
+  )
   const [shake, setShake] = useState(0)
   const locked = !book.participates
   const awards = earned(book, date)
@@ -158,6 +161,14 @@ export function Board({ book, date, close, change, enable, toast, onMonthChange 
         <div className="card relative h-[940px] w-[1600px] px-[46px] pt-[22px]">
           <header className="mb-8 flex items-center justify-between">
             <h2 className="text-[36px] font-bold">게시판</h2>
+            <Button
+              className="mr-auto ml-7 flex h-[48px] items-center gap-2 px-5 text-lg"
+              disabled={permissionStep === 'pending'}
+              onClick={() => setPermissionStep('test')}
+            >
+              <img src="/art/bell.svg" className="size-5" alt="" />
+              알림 테스트
+            </Button>
             <Button
               className={`h-[52px] w-[200px] text-lg ${book.pinned !== undefined && !locked ? 'mr-[180px]' : ''}`}
               onClick={close}
@@ -280,6 +291,9 @@ export function Board({ book, date, close, change, enable, toast, onMonthChange 
           </p>
         )}
       </Modal>
+      {permissionStep === 'test' && (
+        <NotificationTest overBoard close={() => setPermissionStep('idle')} onEnabled={enable} />
+      )}
       {permissionStep === 'blocked' && locked && (
         <NotificationGuide
           overBoard

@@ -2,6 +2,7 @@ import { notificationsEnabled, requestAlerts } from '../session/notifications'
 import { useRef, useState } from 'react'
 import { Actions, Button } from '../../shared/Button'
 import { Modal, Panel } from '../../shared/Modal'
+import { NotificationTest } from './NotificationTest'
 import { Timetable } from './Timetable'
 import type { Minutes } from '../session/session'
 
@@ -58,9 +59,11 @@ export function NotificationGuide({
             <h3 className="mt-6 text-[28px] font-bold">
               알림을 켜지 않으면
               <br />
-              도전과제와 컨텐츠가 제한돼요
+              도전과제와 랭킹 참여가 제한돼요
             </h3>
-            <p className="text-muted mt-7 text-[18px]">알림은 나중에도 켤 수 있어요</p>
+            <p className="text-muted mt-7 text-[18px]">
+              허용한 뒤 테스트 알림을 보내 볼 수 있어요.
+            </p>
           </>
         )}
       </div>
@@ -78,7 +81,7 @@ export function NotificationGuide({
 
 export function Setup({ start }: { start: (minutes: Minutes) => void }) {
   const [choice, select] = useState<Minutes>()
-  const [prompt, setPrompt] = useState<'ask' | 'blocked' | 'requesting'>()
+  const [prompt, setPrompt] = useState<'ask' | 'blocked' | 'requesting' | 'test' | 'verify'>()
   const started = useRef(false)
   function begin() {
     if (!choice || started.current) return
@@ -90,8 +93,16 @@ export function Setup({ start }: { start: (minutes: Minutes) => void }) {
     const permission = await requestAlerts()
     if (started.current) return
     if (permission === 'denied') setPrompt('blocked')
+    else if (permission === 'granted') setPrompt('verify')
     else begin()
   }
+  if (prompt === 'test' || prompt === 'verify')
+    return (
+      <NotificationTest
+        close={() => setPrompt(undefined)}
+        start={prompt === 'verify' ? begin : undefined}
+      />
+    )
   if (prompt === 'requesting')
     return (
       <Modal label="알림 권한 요청 중" onCancel={begin}>
@@ -130,6 +141,13 @@ export function Setup({ start }: { start: (minutes: Minutes) => void }) {
               </span>
             </Button>
           ))}
+          <Button
+            className="flex h-14 items-center justify-center gap-3 text-[20px]"
+            onClick={() => setPrompt('test')}
+          >
+            <img src="/art/bell.svg" className="size-6" alt="" />
+            알림 설정 및 테스트
+          </Button>
           <Button
             primary
             disabled={!choice}

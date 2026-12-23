@@ -687,3 +687,22 @@ it('알림 생성에 실패하면 복귀 시 해결 방법을 안내하고 공�
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('1교시 · 공부 중')).toBeDefined()
 })
+
+it('게시판에서 테스트 알림을 보낸 후 휴식이 끝나면 출석 처리 없이 알림을 닫는다', () => {
+  const close = vi.fn()
+  class Notice {
+    static permission = 'granted'
+    close = close
+  }
+  vi.stubGlobal('Notification', Notice)
+  begin()
+  advance(readySeconds + 3004)
+  click('게시판')
+  click('알림 테스트')
+  click('테스트 알림 보내기')
+  expect(screen.getByText('배너가 보였나요?', { exact: false })).toBeDefined()
+  advance(600 + readySeconds)
+  expect(close).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByText('2교시 · 공부 중')).toBeDefined()
+})
