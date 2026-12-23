@@ -5,6 +5,7 @@ import { initialSession, readySeconds } from '../features/session/session'
 import * as sound from '../features/session/sound'
 import { Report } from '../features/records/Report'
 import { Attendance } from '../features/session/Attendance'
+import { Client } from '../api/client'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
 
@@ -147,6 +148,8 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
 })
 
 it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클릭은 남지 않는다', () => {
+  const title = document.title
+  const ring = vi.spyOn(sound, 'ring')
   const focus = vi.spyOn(window, 'focus').mockImplementation(() => {})
   const close = vi.fn()
   const messages: MockNotification[] = []
@@ -167,6 +170,8 @@ it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클
   fireEvent.blur(window)
   advance(30)
   expect(screen.getByRole('button', { name: '네!' })).toBeDefined()
+  expect(document.title).toContain('출석 확인 중')
+  expect(ring.mock.calls).toEqual([['attendance']])
   expect(messages).toHaveLength(2)
   expect(messages[0].onclick).toBeNull()
   close.mockClear()
@@ -175,6 +180,7 @@ it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클
   expect(focus).toHaveBeenCalledOnce()
   expect(close).toHaveBeenCalledOnce()
   expect(message?.onclick).toBeNull()
+  expect(document.title).toBe(title)
   expect(screen.queryByRole('dialog')).toBeNull()
   advance(31)
   expect(screen.queryByText('경고')).toBeNull()
@@ -542,7 +548,11 @@ it.each([false, true])(
     hidden.mockReturnValue(true)
     fireEvent(document, new Event('visibilitychange'))
     expect(messages).toHaveLength(1)
-    expect(messages[0].options.tag).toBe('ppomogo-away')
+    expect(messages[0].options).toMatchObject({
+      tag: 'ppomogo-away',
+      renotify: true,
+      requireInteraction: true,
+    })
     expect(messages[0].options.body).toContain(computer ? '호명' : '10초')
     messages[0].onclick?.()
     expect(focus).toHaveBeenCalledOnce()
@@ -592,4 +602,107 @@ it('상장이 없는 종례에는 장식과 상장 넘기기를 표시하지 않
   expect(screen.getByText('받은 상장이 없어요')).toBeDefined()
   expect(document.querySelector('.award-stars')).toBeNull()
   expect(screen.queryByRole('button', { name: '다음 상장' })).toBeNull()
+})
+
+it('컴퓨터 모드 저장을 기다리는 동안 이탈해도 같은 호명 안내를 복귀까지 유지한다', async () => {
+  const close = vi.fn()
+  const sent = vi.fn()
+  class Notice {
+    static permission = 'granted'
+    close = close
+    constructor(_title: string, options: NotificationOptions) {
+      sent(options.body)
+    }
+  }
+  vi.stubGlobal('Notification', Notice)
+  const client = new Client({
+    userId: 1,
+    name: student.name,
+    accessToken: 'test',
+    refreshToken: 'test',
+  })
+  const day = {
+    dailyRecordId: 42,
+    studyDate: dateKey(),
+    completedPeriods: 0,
+    targetPeriods: 2,
+    todayFocusMinutes: 0,
+    totalStudyMinutes: 0,
+    notificationAllowed: true,
+  }
+  let confirm!: () => void
+  const request = vi.spyOn(client, 'request').mockImplementation(async (path) => {
+    if (path === '/home' || path === '/timetable') return day
+    if (path === '/blackboard') return {}
+    if (path === '/award') return { awards: [] }
+    if (path === '/ranking') return { month: 12, rankings: [], myRank: null }
+    if (path === '/start')
+      return { sessionId: 5, scheduledInspections: [], remainingToiletChances: 0 }
+    if (path === '/5/mode')
+      return new Promise<void>((resolve) => {
+        confirm = resolve
+      })
+    throw new Error(path)
+  })
+  await act(async () => {
+    render(<School student={client.student} client={client} exit={vi.fn()} />)
+  })
+  fireEvent.click(screen.getByRole('button', { name: /50분 \/ 10분/ }))
+  await act(async () => {
+    click('시작')
+  })
+  await act(async () => {
+    advance(readySeconds)
+  })
+  click('컴퓨터 공부 모드로 전환')
+  expect(request).toHaveBeenCalledWith('/5/mode', 'PATCH', { studyMode: 'PC' })
+  vi.mocked(document.hasFocus).mockReturnValue(false)
+  fireEvent.blur(window)
+  expect(sent).toHaveBeenCalledWith(expect.stringContaining('호명'))
+  await act(async () => {
+    confirm()
+  })
+  fireEvent(document, new Event('visibilitychange'))
+  expect(sent).toHaveBeenCalledOnce()
+  expect(close).not.toHaveBeenCalled()
+  vi.mocked(document.hasFocus).mockReturnValue(true)
+  fireEvent.focus(window)
+  expect(close).toHaveBeenCalledOnce()
+})
+
+it('알림 생성에 실패하면 복귀 시 해결 방법을 안내하고 공부를 유지한다', () => {
+  class BrokenNotice {
+    static permission = 'granted'
+    constructor() {
+      throw new Error('not supported')
+    }
+  }
+  vi.stubGlobal('Notification', BrokenNotice)
+  begin()
+  advance(readySeconds)
+  fireEvent.blur(window)
+  fireEvent.focus(window)
+  expect(screen.getByRole('alert').textContent).toContain('알림을 테스트')
+  click('닫기')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText('1교시 · 공부 중')).toBeDefined()
+})
+
+it('게시판에서 테스트 알림을 보낸 후 휴식이 끝나면 출석 처리 없이 알림을 닫는다', () => {
+  const close = vi.fn()
+  class Notice {
+    static permission = 'granted'
+    close = close
+  }
+  vi.stubGlobal('Notification', Notice)
+  begin()
+  advance(readySeconds + 3004)
+  click('게시판')
+  click('알림 테스트')
+  click('테스트 알림 보내기')
+  expect(screen.getByText('배너가 보였나요?', { exact: false })).toBeDefined()
+  advance(600 + readySeconds)
+  expect(close).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByText('2교시 · 공부 중')).toBeDefined()
 })
