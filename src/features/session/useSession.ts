@@ -10,7 +10,7 @@ import {
   sessionReducer,
   type Session,
 } from './session'
-import { notificationsEnabled } from './notifications'
+import { notificationsEnabled, showNotice } from './notifications'
 import { ring, stopBell } from './sound'
 
 function chime(s: Session) {
@@ -56,36 +56,34 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       dispatch({ type: 'reply', at: Date.now() })
       return
     }
-    let message: Notification
-    try {
-      message = new Notification('뽀모고등학교', {
-        body: name + ', 너 딴짓 하는거 아니지?',
-        tag: 'ppomogo-attendance',
-      })
-    } catch {
-      // The same prompt remains available in class.
-      return
-    }
-    message.onclick = () => {
+    return showNotice('attendance', name + ', 너 딴짓 하는거 아니지?', () => {
       dispatch({ type: 'reply', at: Date.now() })
-      window.focus()
-    }
-    return () => {
-      message.onclick = null
-      message.close()
-    }
+    })
   }, [dispatch, replyBy, name])
 
   useEffect(() => {
     if (!checking) return
-    function track() {
-      if (document.hidden || !document.hasFocus()) {
-        outside.current ??= Date.now()
-      } else {
-        if (!computer && outside.current !== null && Date.now() - outside.current > 10000)
-          dispatch({ type: 'caught' })
-        outside.current = null
+    let closeNotice: (() => void) | undefined
+    function track(event?: Event) {
+      if (event?.type === 'blur' || document.hidden || !document.hasFocus()) {
+        if (outside.current !== null) return
+        outside.current = Date.now()
+        // Resuming after a roll call in the background isn't another departure.
+        if (event) {
+          closeNotice = showNotice(
+            'away',
+            computer
+              ? '수업이 진행 중이에요. 선생님의 호명을 놓치지 마세요!'
+              : '수업 중이에요! 10초 안에 교실로 돌아와 주세요.',
+          )
+        }
+        return
       }
+      closeNotice?.()
+      closeNotice = undefined
+      if (!computer && outside.current !== null && Date.now() - outside.current > 10000)
+        dispatch({ type: 'caught' })
+      outside.current = null
     }
     track()
     window.addEventListener('focus', track)
@@ -95,6 +93,7 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       window.removeEventListener('focus', track)
       window.removeEventListener('blur', track)
       document.removeEventListener('visibilitychange', track)
+      closeNotice?.()
       outside.current = null
     }
   }, [checking, computer, dispatch])
