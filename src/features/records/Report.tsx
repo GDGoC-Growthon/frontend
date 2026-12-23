@@ -32,16 +32,14 @@ function DailyAwards({ awards }: { awards: number[] }) {
       ) : (
         <>
           <div aria-live="polite" className="flex w-full items-center gap-10 px-10">
-            <div className="relative" key={id}>
+            <div className="daily-award relative" key={id}>
               <Award id={id} />
-              <span aria-hidden className="absolute -top-3 -left-[14px] text-[#db912b]">
-                ✦
-              </span>
-              <span
-                aria-hidden
-                className="absolute top-[67px] left-[131px] text-[16px] text-[#db912b]"
-              >
-                ✦
+              <span className="award-stars" aria-hidden="true">
+                <span>✦</span>
+                <span>✦</span>
+                <span>✦</span>
+                <span>✦</span>
+                <span>✦</span>
               </span>
             </div>
             <div className="pb-4">

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { initialSession, readySeconds } from '../features/session/session'
 import * as sound from '../features/session/sound'
+import { Report } from '../features/records/Report'
 import { Attendance } from '../features/session/Attendance'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
@@ -270,8 +271,11 @@ it('세 번째 알람을 놓치면 낮잠을 종료하고 기록의 상장을 �
   click('확인')
   advance(3)
   expect(screen.getByText('노력상 · 첫 교시 완료')).toBeDefined()
+  const stars = document.querySelector('.award-stars')
+  expect(stars?.getAttribute('aria-hidden')).toBe('true')
   click('다음 상장')
   expect(screen.getByText('학업우수상')).toBeDefined()
+  expect(document.querySelector('.award-stars')).not.toBe(stars)
   click('이전 상장')
   expect(screen.getByText('노력상')).toBeDefined()
 })
@@ -573,4 +577,19 @@ it('낮잠 알람은 단계별로 재생하고 다음 단계와 기상 시 이�
   click('일어났어요')
   expect(stop).toHaveBeenCalledTimes(3)
   expect(screen.getByRole('dialog', { name: '자율 선택' })).toBeDefined()
+})
+
+it('상장이 없는 종례에는 장식과 상장 넘기기를 표시하지 않는다', () => {
+  render(
+    <Report
+      early={false}
+      name={student.name}
+      date={dateKey()}
+      day={{ seconds: 0, periods: 0, awards: [] }}
+      exit={vi.fn()}
+    />,
+  )
+  expect(screen.getByText('받은 상장이 없어요')).toBeDefined()
+  expect(document.querySelector('.award-stars')).toBeNull()
+  expect(screen.queryByRole('button', { name: '다음 상장' })).toBeNull()
 })
