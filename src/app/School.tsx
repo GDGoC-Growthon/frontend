@@ -179,6 +179,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
       )}
       {modal === 'board' && (
         <Board
+          onMonthChange={() => server?.refresh('board')}
           toast={toast === alertMessage ? toast : ''}
           book={book}
           date={date}

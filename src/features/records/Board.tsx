@@ -1,14 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { NotificationGuide } from '../schedule/Setup'
 import { requestAlerts } from '../session/notifications'
 import { studyTime } from '../session/session'
-import { challenges, earned, progress, ranking, total, type RecordBook } from './records'
+import {
+  challenges,
+  earned,
+  progress,
+  ranking,
+  rankingDeadline,
+  total,
+  type RecordBook,
+} from './records'
 import { Award } from './Report'
 
 type Props = { book: RecordBook; date: string }
 type BoardProps = Props & {
+  onMonthChange?: () => void
   close: () => void
   change: (patch: Partial<Pick<RecordBook, 'title' | 'pinned'>>) => void
   toast: string
@@ -49,16 +58,54 @@ export function Pinned({ book, date }: Props) {
   )
 }
 
-function Rankings({ book, date }: Props) {
-  const rows = book.participates ? ranking(book, date) : []
+function Rankings({ book, onMonthChange }: Pick<BoardProps, 'book' | 'onMonthChange'>) {
+  const [deadline, setDeadline] = useState(() => rankingDeadline(Date.now()))
+  const refresh = useEffectEvent((newMonth: number) => {
+    // The first response at midnight can still contain the previous month's ranks.
+    if (
+      book.participates &&
+      (newMonth !== deadline.month ||
+        (book.rankingMonth !== undefined && book.rankingMonth !== newMonth))
+    )
+      onMonthChange?.()
+  })
+  const { month } = deadline
+  useEffect(() => {
+    let timer: number
+    function schedule() {
+      // Run just past the minute boundary so 23:59 switches to the final-minute label.
+      timer = window.setTimeout(update, 60_001 - (Date.now() % 60_000))
+    }
+    function update() {
+      window.clearTimeout(timer)
+      const next = rankingDeadline(Date.now())
+      setDeadline(next)
+      refresh(next.month)
+      schedule()
+    }
+    schedule()
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+
+  const pending = book.rankingMonth !== undefined && book.rankingMonth !== month
+  const rows = book.participates && !pending ? ranking(book, deadline.date) : []
   const index = rows.findIndex((row) => row.id === book.id)
-  const own = book.participates ? (book.ownRank ?? rows[index]) : undefined
+  const own = book.participates && !pending ? (book.ownRank ?? rows[index]) : undefined
   const rank = own?.rank ?? (index >= 0 ? index + 1 : undefined)
   return (
     <section className="h-full w-[740px] rounded-xl border-2 px-7 pt-[22px]">
-      <h3 className="mb-[27px] text-[24px] font-bold">
-        이달의 공부왕 · {Number(date.slice(5, 7))}월
-      </h3>
+      <header className="mb-5 flex h-9 items-center justify-between">
+        <h3 className="text-[24px] font-bold">이달의 공부왕 · {month}월</h3>
+        {book.participates && (
+          <span className="ranking-deadline" data-tone={deadline.tone}>
+            {pending ? '새 순위 집계 중' : deadline.label}
+          </span>
+        )}
+      </header>
       {Array.from({ length: 7 }, (_, i) => {
         const row = rows[i]
         const title = row?.id === book.id ? book.title : row?.title
@@ -91,7 +138,7 @@ function Rankings({ book, date }: Props) {
   )
 }
 
-export function Board({ book, date, close, change, enable, toast }: BoardProps) {
+export function Board({ book, date, close, change, enable, toast, onMonthChange }: BoardProps) {
   const [received, filter] = useState(false)
   const [permissionStep, setPermissionStep] = useState<'idle' | 'pending' | 'blocked'>('idle')
   const [shake, setShake] = useState(0)
@@ -123,7 +170,7 @@ export function Board({ book, date, close, change, enable, toast }: BoardProps) 
             inert={locked}
             className={`flex h-[780px] gap-[30px] ${locked ? 'board-locked' : ''}`}
           >
-            <Rankings book={book} date={date} />
+            <Rankings book={book} onMonthChange={onMonthChange} />
             <section className="w-[730px] rounded-xl border-2 px-7 pt-[15px]">
               <header className="mb-5 flex items-center gap-2.5">
                 <h3 className="mr-auto text-2xl font-bold">도전과제</h3>

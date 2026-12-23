@@ -10,6 +10,7 @@ export type Rank = Pick<Student, 'id' | 'name'> & {
 }
 export type RecordBook = Student & {
   totalSeconds?: number
+  rankingMonth?: number
   ranks?: Rank[]
   ownRank?: Rank
   received?: number[]
@@ -69,6 +70,30 @@ export function total(book: RecordBook, month = '') {
     0,
   )
 }
+export function rankingDeadline(now: number) {
+  // Calendar boundaries are Korean midnight, regardless of the browser's zone.
+  const korea = new Date(now + 9 * 3600_000)
+  const month = korea.getUTCMonth() + 1
+  const end = Date.UTC(korea.getUTCFullYear(), month, 1)
+  const remaining = end - korea.getTime()
+  const minutes = Math.floor(remaining / 60_000)
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+  const label = days
+    ? `마감까지 ${days}일 ${hours % 24}시간`
+    : hours
+      ? `마감까지 ${hours}시간 ${minutes % 60}분`
+      : minutes
+        ? `마감까지 ${minutes}분`
+        : '곧 마감돼요!'
+  return {
+    month,
+    date: korea.toISOString().slice(0, 10),
+    tone: days ? 'normal' : hours ? 'today' : 'soon',
+    label,
+  }
+}
+
 export function ranking(book: RecordBook, today: string): Rank[] {
   if (book.ranks) return book.ranks
   const classmates: RecordBook[] = [book]

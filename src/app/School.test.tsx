@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { initialSession, readySeconds } from '../features/session/session'
 import * as sound from '../features/session/sound'
+import { Report } from '../features/records/Report'
 import { Attendance } from '../features/session/Attendance'
 import { School } from './School'
 import { dateKey, load } from '../features/records/records'
@@ -61,7 +62,8 @@ it('휴식 중 게시판 고정과 타이틀 변경 후 단축 자율 학습을 
   advance(1200)
   click('일어났어요')
   fireEvent.click(screen.getByRole('button', { name: /짧게 한 교시/ }))
-  advance(300 + readySeconds + 1500 + 4)
+  expect(screen.getByRole('timer').textContent).toBe('10:00')
+  advance(600 + readySeconds + 1500 + 4)
   fireEvent.click(screen.getByRole('button', { name: /하교하기/ }))
   advance(3)
   const report = within(screen.getByRole('dialog', { name: '오늘 하루 기록' }))
@@ -134,6 +136,8 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
   vi.mocked(document.hasFocus).mockReturnValue(false)
   fireEvent.blur(window)
   advance(30)
+  expect(close).toHaveBeenCalledOnce() // 이탈 안내 종료
+  close.mockClear()
   advance(29)
   expect(close).not.toHaveBeenCalled()
   advance(1)
@@ -163,6 +167,9 @@ it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클
   fireEvent.blur(window)
   advance(30)
   expect(screen.getByRole('button', { name: '네!' })).toBeDefined()
+  expect(messages).toHaveLength(2)
+  expect(messages[0].onclick).toBeNull()
+  close.mockClear()
   const message = messages.at(-1)
   act(() => message?.onclick?.())
   expect(focus).toHaveBeenCalledOnce()
@@ -264,8 +271,11 @@ it('세 번째 알람을 놓치면 낮잠을 종료하고 기록의 상장을 �
   click('확인')
   advance(3)
   expect(screen.getByText('노력상 · 첫 교시 완료')).toBeDefined()
+  const stars = document.querySelector('.award-stars')
+  expect(stars?.getAttribute('aria-hidden')).toBe('true')
   click('다음 상장')
   expect(screen.getByText('학업우수상')).toBeDefined()
+  expect(document.querySelector('.award-stars')).not.toBe(stars)
   click('이전 상장')
   expect(screen.getByText('노력상')).toBeDefined()
 })
@@ -467,6 +477,8 @@ it('알림을 허용해도 교실에서 응답하면 알림이 닫히고 30초 �
   vi.mocked(document.hasFocus).mockReturnValue(false)
   fireEvent.blur(window)
   advance(30)
+  expect(close).toHaveBeenCalledOnce()
+  close.mockClear()
   expect(screen.getByText('응답 시간 30초')).toBeDefined()
   expect(screen.queryByRole('button', { name: '수업 넘기기' })).toBeNull()
   advance(16)
@@ -504,4 +516,80 @@ it('깜지에서 다음 문장을 클릭하면 입력칸으로 돌아가고 마�
     else fireEvent.click(button)
   }
   expect(resume).toHaveBeenCalledOnce()
+})
+
+it.each([false, true])(
+  '수업 중 이탈마다 안내를 한 번만 보내며 클릭은 복귀만 요청한다 (PC %s)',
+  (computer) => {
+    const focus = vi.spyOn(window, 'focus').mockImplementation(() => {})
+    const messages: Notice[] = []
+    class Notice {
+      static permission = 'granted'
+      onclick: (() => void) | null = null
+      close = vi.fn()
+      options: NotificationOptions
+      constructor(_title: string, options: NotificationOptions) {
+        this.options = options
+        messages.push(this)
+      }
+    }
+    vi.stubGlobal('Notification', Notice)
+    begin()
+    advance(readySeconds)
+    if (computer) click('컴퓨터 공부 모드로 전환')
+    const hidden = vi.spyOn(document, 'hidden', 'get')
+    fireEvent.blur(window)
+    hidden.mockReturnValue(true)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(messages).toHaveLength(1)
+    expect(messages[0].options.tag).toBe('ppomogo-away')
+    expect(messages[0].options.body).toContain(computer ? '호명' : '10초')
+    messages[0].onclick?.()
+    expect(focus).toHaveBeenCalledOnce()
+    hidden.mockReturnValue(false)
+    fireEvent.focus(window)
+    expect(messages[0].close).toHaveBeenCalledOnce()
+    expect(messages[0].onclick).toBeNull()
+    hidden.mockReturnValue(true)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(messages).toHaveLength(2)
+    click('수업 넘기기')
+    expect(messages[1].close).toHaveBeenCalledOnce()
+    advance(4)
+    fireEvent.blur(window)
+    expect(messages).toHaveLength(2)
+  },
+)
+
+it('낮잠 알람은 단계별로 재생하고 다음 단계와 기상 시 이전 소리를 멈춘다', () => {
+  const ring = vi.spyOn(sound, 'ring')
+  const stop = vi.spyOn(sound, 'stopBell')
+  begin()
+  advance(7000)
+  fireEvent.click(screen.getByRole('button', { name: /엎드려 자기/ }))
+  advance(1199)
+  expect(ring).not.toHaveBeenCalled()
+  advance(1)
+  advance(60)
+  advance(60)
+  expect(ring.mock.calls).toEqual([['alarm-1'], ['alarm-2'], ['alarm-3']])
+  expect(stop).toHaveBeenCalledTimes(2)
+  click('일어났어요')
+  expect(stop).toHaveBeenCalledTimes(3)
+  expect(screen.getByRole('dialog', { name: '자율 선택' })).toBeDefined()
+})
+
+it('상장이 없는 종례에는 장식과 상장 넘기기를 표시하지 않는다', () => {
+  render(
+    <Report
+      early={false}
+      name={student.name}
+      date={dateKey()}
+      day={{ seconds: 0, periods: 0, awards: [] }}
+      exit={vi.fn()}
+    />,
+  )
+  expect(screen.getByText('받은 상장이 없어요')).toBeDefined()
+  expect(document.querySelector('.award-stars')).toBeNull()
+  expect(screen.queryByRole('button', { name: '다음 상장' })).toBeNull()
 })

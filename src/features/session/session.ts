@@ -18,6 +18,8 @@ export type Session = {
   phase: Phase
   preset: Minutes
   minutes: Minutes
+  breakSeconds?: number
+  lunchTimeNext?: boolean
   optional: boolean
   elapsed: number
   studied: number
@@ -52,7 +54,8 @@ export function initialSession(cleanStreak = 0): Session {
 export const readySeconds = 6
 export const responseSeconds = 30
 export const duration = (s: Session) => s.minutes * 60
-export const breakLength = (s: Session) => duration(s) / 5
+// Older checkpoints may not have saved the previous period's break yet.
+export const breakLength = (s: Session) => s.breakSeconds ?? duration(s) / 5
 export const canLeave = (s: Session) =>
   s.phase === 'class' &&
   (s.remainingToiletChances !== undefined
@@ -126,6 +129,8 @@ function advance(s: Session, seconds: number): Session {
       const finished = change(
         {
           ...updated,
+          breakSeconds: duration(s) / 5,
+          lunchTimeNext: undefined,
           completed: s.completed + s.minutes / 50,
           cleanStreak: s.warnedThisClass ? 0 : s.cleanStreak + s.minutes / 50,
         },
@@ -134,7 +139,8 @@ function advance(s: Session, seconds: number): Session {
       return advance(finished, elapsed - limit)
     }
     case 'finished': {
-      const next = s.optional ? 'extra' : s.completed >= 2 ? 'lunch' : 'break'
+      const lunch = s.lunchTimeNext ?? s.completed >= 2
+      const next = s.optional ? 'extra' : lunch ? 'lunch' : 'break'
       return elapsed >= 4 ? advance(change(s, next), elapsed - 4) : { ...s, elapsed }
     }
     case 'break':
@@ -172,7 +178,10 @@ export function sessionReducer(s: Session, action: Action): Session {
         return { ...s, phase: 'early', earlyFrom: s.phase === 'break' ? 'break' : 'class' }
       return change(s, action.phase)
     case 'extend':
-      return change({ ...s, optional: true, minutes: action.minutes }, 'break')
+      return change(
+        { ...s, optional: true, breakSeconds: breakLength(s), minutes: action.minutes },
+        'break',
+      )
     case 'leave':
       return canLeave(s) ? pause({ ...s, passesUsed: s.passesUsed + 1 }, 'away') : s
     case 'resume':

@@ -87,6 +87,7 @@ describe.runIf(localServer && import.meta.env.VITE_POMOGO_INTEGRATION === '1')(
       await phase(server, 'extra')
       server.dispatch({ type: 'extend', minutes: 25 })
       await phase(server, 'break')
+      expect(breakLength(server.snapshot().session)).toBe(600)
       await next(server)
       await finish(server, 'extra')
       server.dispatch({ type: 'go', phase: 'closing' })

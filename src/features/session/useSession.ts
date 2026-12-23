@@ -10,11 +10,11 @@ import {
   sessionReducer,
   type Session,
 } from './session'
-import { notificationsEnabled } from './notifications'
-import { ring, stopBell } from './sound'
+import { notificationsEnabled, showNotice } from './notifications'
+import { alarms, ring, stopBell } from './sound'
 
 function chime(s: Session) {
-  if (s.phase === 'nap') return alarmNumber(s)
+  if (s.phase === 'nap') return alarms[alarmNumber(s) - 1]
   if (s.phase === 'ready' && s.elapsed >= readySeconds - 2) return 'start'
   if (s.phase === 'finished') return 'finish'
   if (s.phase === 'break' && breakLength(s) - s.elapsed <= 30) return 'soon'
@@ -29,7 +29,8 @@ export function useSession(name: string, computer: boolean, streak: number, serv
   const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
   const sound = chime(session)
   useEffect(() => {
-    if (sound) ring(typeof sound === 'number' ? 'alarm' : sound)
+    if (sound) ring(sound)
+    if (session.phase === 'nap' && sound) return stopBell
     if (session.phase === 'early') stopBell()
   }, [sound, session.phase])
   useEffect(() => stopBell, [])
@@ -56,36 +57,34 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       dispatch({ type: 'reply', at: Date.now() })
       return
     }
-    let message: Notification
-    try {
-      message = new Notification('뽀모고등학교', {
-        body: name + ', 너 딴짓 하는거 아니지?',
-        tag: 'ppomogo-attendance',
-      })
-    } catch {
-      // The same prompt remains available in class.
-      return
-    }
-    message.onclick = () => {
+    return showNotice('attendance', name + ', 너 딴짓 하는거 아니지?', () => {
       dispatch({ type: 'reply', at: Date.now() })
-      window.focus()
-    }
-    return () => {
-      message.onclick = null
-      message.close()
-    }
+    })
   }, [dispatch, replyBy, name])
 
   useEffect(() => {
     if (!checking) return
-    function track() {
-      if (document.hidden || !document.hasFocus()) {
-        outside.current ??= Date.now()
-      } else {
-        if (!computer && outside.current !== null && Date.now() - outside.current > 10000)
-          dispatch({ type: 'caught' })
-        outside.current = null
+    let closeNotice: (() => void) | undefined
+    function track(event?: Event) {
+      if (event?.type === 'blur' || document.hidden || !document.hasFocus()) {
+        if (outside.current !== null) return
+        outside.current = Date.now()
+        // Resuming after a roll call in the background isn't another departure.
+        if (event) {
+          closeNotice = showNotice(
+            'away',
+            computer
+              ? '수업이 진행 중이에요. 선생님의 호명을 놓치지 마세요!'
+              : '수업 중이에요! 10초 안에 교실로 돌아와 주세요.',
+          )
+        }
+        return
       }
+      closeNotice?.()
+      closeNotice = undefined
+      if (!computer && outside.current !== null && Date.now() - outside.current > 10000)
+        dispatch({ type: 'caught' })
+      outside.current = null
     }
     track()
     window.addEventListener('focus', track)
@@ -95,6 +94,7 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       window.removeEventListener('focus', track)
       window.removeEventListener('blur', track)
       document.removeEventListener('visibilitychange', track)
+      closeNotice?.()
       outside.current = null
     }
   }, [checking, computer, dispatch])
