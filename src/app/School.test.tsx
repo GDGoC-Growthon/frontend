@@ -148,6 +148,8 @@ it('컴퓨터 모드에서 알림 응답 기한이 지나면 경고한다', () =
 })
 
 it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클릭은 남지 않는다', () => {
+  const title = document.title
+  const ring = vi.spyOn(sound, 'ring')
   const focus = vi.spyOn(window, 'focus').mockImplementation(() => {})
   const close = vi.fn()
   const messages: MockNotification[] = []
@@ -168,6 +170,8 @@ it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클
   fireEvent.blur(window)
   advance(30)
   expect(screen.getByRole('button', { name: '네!' })).toBeDefined()
+  expect(document.title).toContain('출석 확인 중')
+  expect(ring.mock.calls).toEqual([['attendance']])
   expect(messages).toHaveLength(2)
   expect(messages[0].onclick).toBeNull()
   close.mockClear()
@@ -176,6 +180,7 @@ it('시스템 알림에서 응답하면 교실 호명도 해제되고 이전 클
   expect(focus).toHaveBeenCalledOnce()
   expect(close).toHaveBeenCalledOnce()
   expect(message?.onclick).toBeNull()
+  expect(document.title).toBe(title)
   expect(screen.queryByRole('dialog')).toBeNull()
   advance(31)
   expect(screen.queryByText('경고')).toBeNull()
@@ -543,7 +548,11 @@ it.each([false, true])(
     hidden.mockReturnValue(true)
     fireEvent(document, new Event('visibilitychange'))
     expect(messages).toHaveLength(1)
-    expect(messages[0].options.tag).toBe('ppomogo-away')
+    expect(messages[0].options).toMatchObject({
+      tag: 'ppomogo-away',
+      renotify: true,
+      requireInteraction: true,
+    })
     expect(messages[0].options.body).toContain(computer ? '호명' : '10초')
     messages[0].onclick?.()
     expect(focus).toHaveBeenCalledOnce()
@@ -659,4 +668,22 @@ it('컴퓨터 모드 저장을 기다리는 동안 이탈해도 같은 호명 �
   vi.mocked(document.hasFocus).mockReturnValue(true)
   fireEvent.focus(window)
   expect(close).toHaveBeenCalledOnce()
+})
+
+it('알림 생성에 실패하면 복귀 시 해결 방법을 안내하고 공부를 유지한다', () => {
+  class BrokenNotice {
+    static permission = 'granted'
+    constructor() {
+      throw new Error('not supported')
+    }
+  }
+  vi.stubGlobal('Notification', BrokenNotice)
+  begin()
+  advance(readySeconds)
+  fireEvent.blur(window)
+  fireEvent.focus(window)
+  expect(screen.getByRole('alert').textContent).toContain('알림을 테스트')
+  click('닫기')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText('1교시 · 공부 중')).toBeDefined()
 })

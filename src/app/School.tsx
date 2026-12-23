@@ -37,7 +37,12 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
   const [alerts, setAlerts] = useState(notificationsEnabled)
   const [toast, setToast] = useState('')
   const toastTimer = useRef<number>(0)
-  const { session: s, dispatch } = useSession(student.name, computer, initial.streak, server)
+  const {
+    session: s,
+    dispatch,
+    noticeFailed,
+    dismissNoticeError,
+  } = useSession(student.name, computer, initial.streak, server)
   const [overlay, setOverlay] = useState<{
     dialog: Dialog
     phase: typeof s.phase
@@ -155,6 +160,17 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
         >
           {toast}
         </p>
+      )}
+      {noticeFailed && s.phase === 'class' && !s.interruption && !modal && (
+        <aside
+          role="alert"
+          className="card absolute inset-x-[480px] bottom-8 flex items-center justify-between gap-4 px-6 py-4 text-xl"
+        >
+          <span>시스템 알림을 보내지 못했어요. 쉬는 시간에 게시판에서 알림을 테스트해 주세요.</span>
+          <button className="shrink-0 px-3 py-2 font-bold underline" onClick={dismissNoticeError}>
+            닫기
+          </button>
+        </aside>
       )}
       <Choices session={s} name={student.name} dispatch={dispatch} />
       {modal === 'quit' && (

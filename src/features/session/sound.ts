@@ -1,8 +1,9 @@
+import attendance from './audio/attendance.mp3'
 import classStart from './audio/class-start.mp3'
 import breakTime from './audio/break.mp3'
 
 export const alarms = ['alarm-1', 'alarm-2', 'alarm-3'] as const
-type Bell = 'start' | 'finish' | (typeof alarms)[number]
+type Bell = 'start' | 'finish' | 'attendance' | (typeof alarms)[number]
 const alarmFiles = import.meta.glob<string>('./audio/alarm-*.mp3', {
   eager: true,
   query: '?url',
@@ -32,6 +33,7 @@ export function enableSound() {
     context = new AudioContext()
     void preload(context, 'start', classStart)
     void preload(context, 'finish', breakTime)
+    void preload(context, 'attendance', attendance)
     for (const cue of alarms) {
       const url = alarmFiles['./audio/' + cue + '.mp3']
       if (url) void preload(context, cue, url)
@@ -58,6 +60,7 @@ export function ring(cue: Bell | 'soon') {
     return
   }
 
+  if (cue === 'attendance') return
   const alarm = cue.startsWith('alarm-')
   const tones = alarm ? [880, 659, 880, 659, 880, 659] : [659, 523, 587, 392]
   const start = context.currentTime

@@ -11,20 +11,27 @@ export async function requestAlerts(): Promise<NotificationPermission> {
   }
 }
 
-export function showNotice(tag: 'away' | 'attendance', body: string, onClick?: () => void) {
+type NoticeHandlers = { onClick?: () => void; onError?: () => void }
+export function showNotice(
+  tag: 'away' | 'attendance' | 'test',
+  body: string,
+  { onClick, onError }: NoticeHandlers = {},
+) {
   if (!notificationsEnabled()) return
+  const options = { body, tag: 'ppomogo-' + tag, requireInteraction: true, renotify: true }
   try {
-    const message = new Notification('뽀모고등학교', { body, tag: 'ppomogo-' + tag })
+    const message = new Notification('뽀모고등학교', options)
+    message.onerror = () => onError?.()
     message.onclick = () => {
       onClick?.()
       window.focus()
     }
     return () => {
       message.onclick = null
+      message.onerror = null
       message.close()
     }
   } catch {
-    // Some browsers grant permission but do not support desktop notifications.
-    // Attendance can still be answered in the classroom.
+    onError?.()
   }
 }

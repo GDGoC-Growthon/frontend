@@ -1,5 +1,5 @@
 import type { SchoolServer } from '../../api/school'
-import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import {
   alarmNumber,
   breakLength,
@@ -50,15 +50,28 @@ export function useSession(name: string, computer: boolean, streak: number, serv
         }))),
     ]
   }, [studying, length, server, periodId])
+  const [noticeFailed, setNoticeFailed] = useState(false)
+  const rollCall = session.interruption === 'rollCall'
   const replyBy = session.replyBy
+  useEffect(() => {
+    if (!rollCall || (replyBy && Date.now() >= replyBy)) return
+    const title = document.title
+    document.title = '🔔 출석 확인 중 · 뽀모고등학교'
+    ring('attendance')
+    return () => {
+      document.title = title
+      stopBell()
+    }
+  }, [rollCall, replyBy])
   useEffect(() => {
     if (!replyBy) return
     if (Date.now() >= replyBy) {
       dispatch({ type: 'reply', at: Date.now() })
       return
     }
-    return showNotice('attendance', name + ', 너 딴짓 하는거 아니지?', () => {
-      dispatch({ type: 'reply', at: Date.now() })
+    return showNotice('attendance', name + ', 선생님이 불렀어요! 알림을 눌러 출석해 주세요.', {
+      onClick: () => dispatch({ type: 'reply', at: Date.now() }),
+      onError: () => setNoticeFailed(true),
     })
   }, [dispatch, replyBy, name])
 
@@ -78,6 +91,7 @@ export function useSession(name: string, computer: boolean, streak: number, serv
             isComputer()
               ? '수업이 진행 중이에요. 선생님의 호명을 놓치지 마세요!'
               : '수업 중이에요! 10초 안에 교실로 돌아와 주세요.',
+            { onError: () => setNoticeFailed(true) },
           )
         }
         return
@@ -133,5 +147,5 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       document.removeEventListener('visibilitychange', update)
     }
   }, [dispatch])
-  return { session, dispatch }
+  return { session, dispatch, noticeFailed, dismissNoticeError: () => setNoticeFailed(false) }
 }
