@@ -10,7 +10,7 @@ export const demo =
 export const localServer = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(base)
 
 type Tokens = { userId: number; name: string; accessToken: string; refreshToken: string }
-type Method = 'GET' | 'POST' | 'PATCH'
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 export class ApiError extends Error {
   constructor(

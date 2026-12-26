@@ -124,3 +124,36 @@ function storageAdapter(data: Map<string, string>) {
     setItem: (key: string, value: string) => data.set(key, value),
   }
 }
+
+it('타이틀을 장착, 교체, 해제하고 중복 클릭과 도전과제 고정은 장착 API에 영향을 주지 않는다', async () => {
+  const { server, request } = setup()
+  request.mockResolvedValue({})
+  const done = vi.fn()
+  server.change({ title: 0 })
+  server.change({ pinned: 3 })
+  server.change({ title: 1 })
+  server.change({ title: undefined })
+  server.change({ title: undefined }, done)
+  await vi.waitFor(() => expect(done).toHaveBeenCalledOnce())
+  expect(request.mock.calls).toEqual([
+    ['/award/equip', 'PATCH', { awardCode: 'EFFORT' }],
+    ['/award/equip', 'PATCH', { awardCode: 'PERFECT_ATTENDANCE' }],
+    ['/award/equip', 'DELETE'],
+  ])
+  expect(server.snapshot().book.title).toBeUndefined()
+  expect(server.snapshot().book.pinned).toBe(3)
+})
+
+it('타이틀 해제 요청이 실패하면 적용 중인 타이틀을 유지하고 재시도한다', async () => {
+  const { server, request } = setup()
+  request
+    .mockResolvedValueOnce({})
+    .mockRejectedValueOnce(new ApiError('해제 실패', 500))
+    .mockResolvedValueOnce({})
+  server.change({ title: 0 })
+  server.change({ title: undefined })
+  await vi.waitFor(() => expect(server.snapshot().failure).toBeDefined())
+  expect(server.snapshot().book.title).toBe(0)
+  server.retry()
+  await vi.waitFor(() => expect(server.snapshot().book.title).toBeUndefined())
+})

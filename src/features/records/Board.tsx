@@ -208,15 +208,7 @@ export function Board({ book, date, close, change, enable, toast, onMonthChange 
                   const has = awards.includes(id)
                   if ((received && !has) || (!book.received && id >= 6)) return null
                   const selected = has ? book.title === id : book.pinned === id
-                  const label = has
-                    ? selected
-                      ? book.received
-                        ? '장착 중'
-                        : '해제'
-                      : '달기'
-                    : selected
-                      ? '고정됨'
-                      : '고정'
+                  const label = has ? (selected ? '해제' : '달기') : selected ? '고정됨' : '고정'
                   return (
                     <article className="mb-4 flex w-[640px] gap-[14px]" key={award + id}>
                       <Award id={id} earned={has} />
@@ -227,7 +219,6 @@ export function Board({ book, date, close, change, enable, toast, onMonthChange 
                         </div>
                         <Button
                           primary={selected}
-                          disabled={!!book.received && selected && has}
                           aria-label={title + ' ' + label}
                           aria-pressed={selected}
                           className="h-11 w-[104px] rounded-full border-2 text-[18px]"
