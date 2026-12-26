@@ -82,9 +82,30 @@
   width: 129px;
   height: 190px;
 }
-.report .award strong {
-  top: 30px;
-  font-size: 15px;
+.award {
+  container-type: inline-size;
+  color: #352923;
+}
+.award[data-earned='false'] {
+  color: #606060;
+}
+.award strong,
+.award span {
+  position: absolute;
+  inset-inline: 0;
+}
+.award strong {
+  top: 14%;
+  font-size: 10.8cqw;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  font-weight: 800;
+}
+.award span {
+  top: 44.4%;
+  font-size: 4.9cqw;
+  line-height: 1.45;
+  white-space: pre;
 }
 @keyframes shine {
   from {

@@ -219,7 +219,7 @@ export function Board({ book, date, close, change, enable, toast, onMonthChange 
                       : '고정'
                   return (
                     <article className="mb-4 flex w-[640px] gap-[14px]" key={award + id}>
-                      <Award id={id} />
+                      <Award id={id} earned={has} />
                       <div className="flex grow items-center justify-between rounded-xl border-2 px-[22px]">
                         <div>
                           <h4 className="mb-4 text-[24px] font-bold">{title}</h4>
