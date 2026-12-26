@@ -12,6 +12,7 @@ import {
 import { goalLabel, type RecordBook } from '../records/records'
 import type { ClassroomDialog } from './movement'
 import { Students } from './Students'
+import { SlidingDoor } from './SlidingDoor'
 import { Teacher } from './Teacher'
 import './classroom.css'
 
@@ -65,6 +66,7 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
   return (
     <div className="font-school">
       <img src="/art/room.svg" className="absolute inset-0" alt="뽀모고 교실" />
+      <SlidingDoor />
       <img className="classroom-flag" alt="태극기" src="/art/taegeukgi.svg" />
       {text && (
         <div className="text-paper absolute top-[187px] left-[555px] w-[810px] text-center font-bold">
