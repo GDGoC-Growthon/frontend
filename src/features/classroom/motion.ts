@@ -1,5 +1,8 @@
 import { duration, readySeconds, type Session } from '../session/session'
 
+// The panel moves towards the viewer along the right wall.
+export const panelEdge = (open: number) => 1794 + 16 + 79 * open
+
 const podium = 688
 const windowSide = 268
 const doorway = 1718

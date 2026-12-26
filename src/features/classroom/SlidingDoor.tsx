@@ -1,5 +1,4 @@
-// The panel moves towards the viewer along the right wall.
-export const panelEdge = (open: number) => 1794 + 16 + 79 * open
+import { panelEdge } from './motion'
 
 export function SlidingDoor({ open = 0 }: { open?: number }) {
   return (
