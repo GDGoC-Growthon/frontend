@@ -40,3 +40,21 @@ it('창가에서 정면으로 멈췄다가 반대편을 바라보며 출발한�
   expect(facing(12.5)).toBe(-1)
   expect(teacherPose(s, 9.9).x).toBeCloseTo(teacherPose(s, 12.1).x)
 })
+
+it.each(['ready', 'finished'] as const)(
+  '%s 동작 중 문이 부드럽게 열리고 통과한 뒤 닫힌다',
+  (phase) => {
+    const s = { ...initialSession(), phase }
+    const at = (t: number) => teacherPose(s, t).door
+    expect(at(0)).toBe(0)
+    expect(at(0.1)).toBeLessThan(at(0.2))
+    expect(at(0.2)).toBeLessThan(at(0.3))
+    expect(at(1)).toBe(1)
+    expect(at(1.7)).toBeGreaterThan(at(1.9))
+    expect(at(2.1)).toBe(0)
+    for (let frame = 0; frame < 120; frame++) {
+      const { x, door } = teacherPose(s, frame / 60)
+      if (x > 1800 && x < 1885) expect(door).toBe(1)
+    }
+  },
+)

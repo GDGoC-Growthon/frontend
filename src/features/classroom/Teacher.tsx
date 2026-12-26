@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Attendance } from '../session/Attendance'
 import { readySeconds, type Session } from '../session/session'
+import { SlidingDoor, panelEdge } from './SlidingDoor'
 import { TurningTeacher } from './TurningTeacher'
 import { step, teacherPose, type Pose } from './motion'
 
@@ -140,14 +141,13 @@ export function Teacher({
           : undefined
   return (
     <>
-      <div className="teacher pointer-events-none absolute inset-0" role="img" aria-label="선생님">
-        {door !== 'closed' && (
-          <img
-            className="absolute inset-0"
-            src={door === 'open' ? '/art/door.svg' : '/art/door-half.svg'}
-            alt=""
-          />
-        )}
+      <SlidingDoor open={door} />
+      <div
+        className="pointer-events-none absolute inset-0"
+        role="img"
+        aria-label="선생님"
+        style={{ clipPath: `inset(0 ${1920 - panelEdge(door)}px 0 0)` }}
+      >
         <div className="absolute" style={{ transform: `translate3d(${x}px,${floor}px,0)` }}>
           {expression ? (
             <img

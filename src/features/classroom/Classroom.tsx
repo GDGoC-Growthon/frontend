@@ -66,7 +66,6 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
   return (
     <div className="font-school">
       <img src="/art/room.svg" className="absolute inset-0" alt="뽀모고 교실" />
-      <SlidingDoor />
       <img className="classroom-flag" alt="태극기" src="/art/taegeukgi.svg" />
       {text && (
         <div className="text-paper absolute top-[187px] left-[555px] w-[810px] text-center font-bold">
@@ -130,8 +129,10 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
           </button>
         </>
       )}
-      {(s.phase === 'ready' || s.phase === 'class' || s.phase === 'finished') && (
+      {s.phase === 'ready' || s.phase === 'class' || s.phase === 'finished' ? (
         <Teacher session={s} name={book.name} resume={resume} />
+      ) : (
+        <SlidingDoor />
       )}
       {closing ? (
         <img
