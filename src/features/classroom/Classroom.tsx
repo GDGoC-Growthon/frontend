@@ -136,7 +136,7 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
       )}
       {closing ? (
         <img
-          className="absolute top-[311px] left-[858px] w-[228px]"
+          className="absolute top-[305px] left-[858px] w-[228px]"
           src="/art/homeroom.svg"
           alt="담임 선생님"
         />
