@@ -1,8 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import alarm1 from './audio/alarm-1.mp3'
+import alarm2 from './audio/alarm-2.mp3'
+import alarm3 from './audio/alarm-3.mp3'
 import attendance from './audio/attendance.mp3'
 import classStart from './audio/class-start.mp3'
 import breakTime from './audio/break.mp3'
-import { enableSound, ring, stopBell } from './sound'
+import { alarms, enableSound, ring, stopBell } from './sound'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -12,6 +15,7 @@ it('수업·휴식·호명 음원을 한 번씩 미리 불러오고 수업을 �
   const first = source()
   const second = source()
   const call = source()
+  const stages = alarms.map(source)
   const decode = vi.fn(async (data: ArrayBuffer) => new TextDecoder().decode(data))
   class Audio {
     state = 'running'
@@ -22,15 +26,17 @@ it('수업·휴식·호명 음원을 한 번씩 미리 불러오고 수업을 �
       .mockReturnValueOnce(first)
       .mockReturnValueOnce(second)
       .mockReturnValueOnce(call)
+      .mockReturnValueOnce(stages[0])
+      .mockReturnValueOnce(stages[1])
+      .mockReturnValueOnce(stages[2])
   }
   vi.stubGlobal('window', { AudioContext: Audio })
   vi.stubGlobal('AudioContext', Audio)
   vi.stubGlobal('fetch', fetchAudio)
   enableSound()
   enableSound()
-  const files = Object.keys(import.meta.glob('./audio/alarm-[123].mp3'))
-  await vi.waitFor(() => expect(decode).toHaveBeenCalledTimes(3 + files.length))
-  expect(fetchAudio).toHaveBeenCalledTimes(3 + files.length)
+  await vi.waitFor(() => expect(decode).toHaveBeenCalledTimes(6))
+  expect(fetchAudio).toHaveBeenCalledTimes(6)
   ring('start')
   expect(first.buffer).toBe(classStart)
   expect(first.start).toHaveBeenCalledOnce()
@@ -44,6 +50,13 @@ it('수업·휴식·호명 음원을 한 번씩 미리 불러오고 수업을 �
   expect(call.start).toHaveBeenCalledOnce()
   stopBell()
   expect(call.stop).toHaveBeenCalledOnce()
+  alarms.forEach((cue, index) => {
+    ring(cue)
+    expect(stages[index]).toMatchObject({ buffer: [alarm1, alarm2, alarm3][index], loop: false })
+    expect(stages[index].start).toHaveBeenCalledOnce()
+  })
+  stopBell()
+  stages.forEach((stage) => expect(stage.stop).toHaveBeenCalledOnce())
 })
 
 it('파일이 없는 알람도 예약된 음까지 모두 취소한다', async () => {

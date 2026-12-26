@@ -30,6 +30,12 @@ export function useSession(name: string, computer: boolean, streak: number, serv
   const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
   const previous = useRef(0)
   const sound = chime(session)
+  const playAlarm = useEffectEvent(() => {
+    const stage = alarmNumber(session)
+    if (stage === session.playedAlarm) return
+    ring(alarms[stage - 1])
+    dispatch({ type: 'alarmPlayed', stage })
+  })
   useEffect(() => {
     if (sound === 'start') {
       const source = ring(sound)
@@ -56,8 +62,11 @@ export function useSession(name: string, computer: boolean, streak: number, serv
         stopBell()
       }
     }
+    if (session.phase === 'nap' && sound) {
+      playAlarm()
+      return stopBell
+    }
     if (sound) ring(sound)
-    if (session.phase === 'nap' && sound) return stopBell
     if (session.phase === 'early') stopBell()
   }, [sound, session.phase, dispatch])
   useEffect(() => stopBell, [])

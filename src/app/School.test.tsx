@@ -744,3 +744,14 @@ it('브라우저에서 시작음 재생이 차단되어도 준비 단계에서 �
   expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
   expect(screen.getByRole('timer').textContent).toBe('50:00')
 })
+
+it('백그라운드에서 낮잠 22분째 복귀하면 지난 단계는 건너뛰고 3단계만 한 번 울린다', () => {
+  const ring = vi.spyOn(sound, 'ring')
+  begin()
+  advance(7000)
+  fireEvent.click(screen.getByRole('button', { name: /엎드려 자기/ }))
+  advance(1321)
+  advance(10)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(ring.mock.calls).toEqual([['alarm-3']])
+})

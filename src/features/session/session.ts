@@ -19,6 +19,7 @@ export type Session = {
   preset: Minutes
   minutes: Minutes
   breakSeconds?: number
+  playedAlarm?: number
   lunchTimeNext?: boolean
   optional: boolean
   elapsed: number
@@ -76,6 +77,7 @@ export function studyTime(seconds: number) {
 export type Action =
   | { type: 'tick'; seconds: number; waitForBell?: boolean }
   | { type: 'bellEnded' }
+  | { type: 'alarmPlayed'; stage: number }
   | { type: 'skip'; phase: Phase }
   | { type: 'start' | 'extend'; minutes: Minutes }
   | { type: 'go'; phase: 'extra' | 'meal' | 'nap' | 'closing' | 'early' }
@@ -182,7 +184,12 @@ export function sessionReducer(s: Session, action: Action): Session {
       return s.phase === 'ready' && s.elapsed >= bellAt
         ? change({ ...s, warnedThisClass: false }, 'class')
         : s
+    case 'alarmPlayed':
+      return s.phase === 'nap' && action.stage === alarmNumber(s)
+        ? { ...s, playedAlarm: action.stage }
+        : s
     case 'go':
+      if (action.phase === 'nap') return change({ ...s, playedAlarm: undefined }, 'nap')
       if (action.phase === 'early')
         return { ...s, phase: 'early', earlyFrom: s.phase === 'break' ? 'break' : 'class' }
       return change(s, action.phase)
