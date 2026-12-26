@@ -1,20 +1,26 @@
 import { duration, readySeconds, type Session } from '../session/session'
 
+// The panel moves towards the viewer along the right wall.
+export const panelEdge = (open: number) => 1794 + 16 + 79 * open
+
 const podium = 688
 const windowSide = 268
 const doorway = 1718
 const outside = 1960
 
-type Door = 'closed' | 'half' | 'open'
+function slide(time: number, closeAt: number) {
+  const t = Math.max(0, Math.min(1, time / 0.44, (closeAt - time) / 0.44))
+  return t * t * (3 - 2 * t)
+}
 export interface Pose {
   x: number
   floor: number
-  door: Door
+  door: number
   stride?: { direction: 1 | -1; cycle: number; length: number; strength: number; turn: number }
 }
 
-function stand(x: number, door: Door = 'closed'): Pose {
-  return { x, floor: 617, door }
+function stand(x: number): Pose {
+  return { x, floor: 617, door: 0 }
 }
 
 // Ease only the first and last step. The feet follow distance, not a separate clock.
@@ -34,7 +40,7 @@ function traverse(from: number, to: number, progress: number, steps: number): Po
   return {
     x,
     floor: 617 + 22 * Math.min(1, Math.max(0, (x - doorway) / 110)),
-    door: 'closed',
+    door: 0,
     stride: {
       direction: to < from ? 1 : -1,
       cycle: (0.25 + (fraction * steps) / 2) % 1,
@@ -49,12 +55,12 @@ function traverse(from: number, to: number, progress: number, steps: number): Po
 export function teacherPose(s: Session, time: number): Pose {
   if (s.phase === 'ready') {
     const pose = traverse(outside, podium, (time - 0.22) / (readySeconds - 0.34), 11)
-    pose.door = time < 0.1 || time > 2.05 ? 'closed' : time < 0.3 || time > 1.82 ? 'half' : 'open'
+    pose.door = slide(time, 2.05)
     return pose
   }
   if (s.phase === 'finished') {
     const pose = traverse(doorway, outside, (time - 0.14) / 1.62, 2)
-    pose.door = time < 0.08 || time > 1.98 ? 'closed' : time < 0.32 || time > 1.8 ? 'half' : 'open'
+    pose.door = slide(time, 2)
     return pose
   }
   // Both lesson lengths contain an integral number of 25-second patrols.

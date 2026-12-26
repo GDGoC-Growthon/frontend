@@ -4,13 +4,18 @@ import { env } from 'node:process'
 export default {
   async fetch(request: Request) {
     const { method, headers } = request
-    if (!['GET', 'POST', 'PATCH'].includes(method)) return new Response(null, { status: 405 })
 
     const url = new URL(request.url)
     const path = url.pathname.startsWith('/api/v1/')
       ? url.pathname.slice('/api/v1/'.length)
       : url.searchParams.get('path')
     if (!path || !/^[\w-]+(?:\/[\w-]+)*$/.test(path)) return new Response(null, { status: 404 })
+
+    if (
+      !['GET', 'POST', 'PATCH'].includes(method) &&
+      !(method === 'DELETE' && path === 'award/equip')
+    )
+      return new Response(null, { status: 405 })
 
     const base = env.API_BASE_URL?.replace(/\/$/, '')
     if (!base) return Response.json({ message: 'API 주소가 설정되지 않았어요.' }, { status: 503 })

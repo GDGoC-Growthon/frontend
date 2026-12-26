@@ -29,9 +29,6 @@
     radial-gradient(circle at center 47%, var(--color-paper) 13px, transparent 14px),
     radial-gradient(circle at center 79%, var(--color-paper) 13px, transparent 14px);
 }
-.teacher {
-  clip-path: inset(0 42px 0 0);
-}
 .hotspot:is(:hover, :focus-visible) {
   z-index: 5;
 }

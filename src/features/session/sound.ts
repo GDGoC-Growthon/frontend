@@ -1,14 +1,13 @@
+import alarm1 from './audio/alarm-1.mp3'
+import alarm2 from './audio/alarm-2.mp3'
+import alarm3 from './audio/alarm-3.mp3'
 import attendance from './audio/attendance.mp3'
 import classStart from './audio/class-start.mp3'
 import breakTime from './audio/break.mp3'
 
 export const alarms = ['alarm-1', 'alarm-2', 'alarm-3'] as const
 type Bell = 'start' | 'finish' | 'attendance' | (typeof alarms)[number]
-const alarmFiles = import.meta.glob<string>('./audio/alarm-*.mp3', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
+const alarmFiles = { 'alarm-1': alarm1, 'alarm-2': alarm2, 'alarm-3': alarm3 }
 const bells = new Map<Bell, AudioBuffer>()
 let context: AudioContext | undefined
 const playing = new Set<AudioScheduledSourceNode>()
@@ -27,19 +26,26 @@ async function preload(audio: AudioContext, cue: Bell, url: string) {
   }
 }
 
+export function soundEnabled() {
+  return !!context
+}
+
 export function enableSound() {
   if (!window.AudioContext) return
   if (!context) {
-    context = new AudioContext()
+    try {
+      context = new AudioContext()
+    } catch {
+      return
+    }
     void preload(context, 'start', classStart)
     void preload(context, 'finish', breakTime)
     void preload(context, 'attendance', attendance)
-    for (const cue of alarms) {
-      const url = alarmFiles['./audio/' + cue + '.mp3']
-      if (url) void preload(context, cue, url)
-    }
+    for (const cue of alarms) void preload(context, cue, alarmFiles[cue])
   }
-  void context.resume()
+  void context.resume()?.catch(() => {
+    // A later user gesture may unlock playback.
+  })
 }
 
 export function stopBell() {
@@ -54,10 +60,11 @@ export function ring(cue: Bell | 'soon') {
   if (buffer) {
     const source = context.createBufferSource()
     source.buffer = buffer
+    source.loop = false
     source.connect(context.destination)
     source.start()
     track(source)
-    return
+    return source
   }
 
   if (cue === 'attendance') return

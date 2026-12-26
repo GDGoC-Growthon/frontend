@@ -61,7 +61,7 @@ function limitTick(s: Session, action: Action): Action {
     break: breakLength(s),
   }
   const end = ends[s.phase]
-  return end ? { type: 'tick', seconds: Math.min(action.seconds, end - s.elapsed) } : action
+  return end ? { ...action, seconds: Math.min(action.seconds, end - s.elapsed) } : action
 }
 
 export class SchoolServer {
@@ -203,8 +203,12 @@ export class SchoolServer {
           throw error
         }
       }
-      if (patch.title !== undefined)
-        await this.client.request('/award/equip', 'PATCH', { awardCode: awardCodes[patch.title] })
+      // Recheck after earlier queued changes, including repeated clicks on the same button.
+      if ('title' in patch && this.state.book.title !== patch.title) {
+        if (patch.title === undefined) await this.client.request('/award/equip', 'DELETE')
+        else
+          await this.client.request('/award/equip', 'PATCH', { awardCode: awardCodes[patch.title] })
+      }
       if ('pinned' in patch) {
         try {
           localStorage.setItem(this.key + ':pin', String(patch.pinned ?? -1))

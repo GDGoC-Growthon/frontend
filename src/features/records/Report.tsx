@@ -3,20 +3,40 @@ import { DashedBorder } from '../../shared/DashedBorder'
 import { Button } from '../../shared/Button'
 import { Modal } from '../../shared/Modal'
 import { studyTime } from '../session/session'
-import { challenges, type Day } from './records'
+import { awardCodes, challenges, type Day } from './records'
 import './records.css'
 
-export function Award({ id }: { id: number }) {
+function diligence(hours: number) {
+  return `위 학생은 총 ${hours}시간 동안 공부하며\n꾸준한 노력을 보여 주었기에`
+}
+
+const citations: Record<(typeof awardCodes)[number], string> = {
+  EFFORT: '위 학생은 첫 교시를 끝까지 마치며\n배움의 첫걸음을 내디뎠기에',
+  PERFECT_ATTENDANCE: '위 학생은 20일 연속\n정규 교시를 성실히 마쳤기에',
+  EXEMPLARY: '위 학생은 열 교시 연속으로\n학습 규칙을 지켜 모범이 되었기에',
+  DILIGENCE_10H: diligence(10),
+  DILIGENCE_30H: diligence(30),
+  DILIGENCE_50H: diligence(50),
+  IMPROVEMENT: '위 학생은 지난주보다 더 오래\n공부하며 성장하였기에',
+  ACADEMIC_EXCELLENCE: '위 학생은 이달 누적 공부 시간\n1위를 차지하였기에',
+}
+
+export function Award({ id, earned = true }: { id: number; earned?: boolean }) {
   return (
-    <div className="award relative h-[150px] w-[102px] shrink-0 overflow-hidden text-center">
+    <div
+      className="award relative h-[150px] w-[102px] shrink-0 overflow-hidden text-center"
+      data-earned={earned}
+    >
       <img
-        src={`/art/award-${[0, 2, 6].includes(id) ? 'bronze' : [3, 4, 7].includes(id) ? 'silver' : 'gold'}.svg`}
+        src={earned ? '/art/award-earned.svg' : '/art/award-locked.svg'}
         className="size-full"
         alt=""
       />
-      <strong className="absolute inset-x-0 top-6 text-xs tracking-[3px]">
-        {challenges[id][0]}
-      </strong>
+      <strong>{challenges[id][0]}</strong>
+      <span>
+        {citations[awardCodes[id]]}
+        <br />이 상장을 수여합니다.
+      </span>
     </div>
   )
 }

@@ -49,6 +49,9 @@ it('휴식 중 게시판 고정과 타이틀 변경 후 단축 자율 학습을 
   begin()
   advance(readySeconds + 3000 + 4)
   click('게시판')
+  const board = screen.getByRole('dialog', { name: '게시판' })
+  expect(board.querySelector('img[src="/art/award-earned.svg"]')).toBeTruthy()
+  expect(board.querySelector('img[src="/art/award-locked.svg"]')).toBeTruthy()
   click('의자에 본드칠한 고정')
   click('받은 것')
   click('시작이 반이다 달기')
@@ -705,4 +708,109 @@ it('게시판에서 테스트 알림을 보낸 후 휴식이 끝나면 출석 �
   expect(close).toHaveBeenCalledOnce()
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByText('2교시 · 공부 중')).toBeDefined()
+})
+
+it.each([25, 50] as const)('%i분 수업은 실제 종 종료 전까지 시간을 차감하지 않는다', (minutes) => {
+  const bell = Object.assign(new EventTarget(), {
+    buffer: { duration: 7 },
+  }) as unknown as AudioBufferSourceNode
+  vi.spyOn(sound, 'soundEnabled').mockReturnValue(true)
+  const play = vi.spyOn(sound, 'ring').mockReturnValue(bell)
+  begin(minutes)
+  advance(4)
+  advance(6)
+  expect(play).toHaveBeenCalledOnce()
+  expect(screen.getByRole('timer').textContent).toBe(minutes + ':00')
+  expect(screen.queryByRole('button', { name: '수업 넘기기' })).toBeNull()
+  act(() => {
+    bell.dispatchEvent(new Event('ended'))
+  })
+  expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
+  advance(1)
+  expect(screen.getByRole('timer').textContent).toBe(minutes - 1 + ':59')
+  act(() => {
+    bell.dispatchEvent(new Event('ended'))
+  })
+  advance(1)
+  expect(screen.getByRole('timer').textContent).toBe(minutes - 1 + ':58')
+})
+
+it('브라우저에서 시작음 재생이 차단되어도 준비 단계에서 멈추지 않는다', () => {
+  vi.spyOn(sound, 'soundEnabled').mockReturnValue(true)
+  vi.spyOn(sound, 'ring').mockReturnValue(undefined)
+  begin()
+  advance(4)
+  act(() => vi.advanceTimersByTime(2000))
+  expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
+  expect(screen.getByRole('timer').textContent).toBe('50:00')
+})
+
+it('백그라운드에서 낮잠 22분째 복귀하면 지난 단계는 건너뛰고 3단계만 한 번 울린다', () => {
+  const ring = vi.spyOn(sound, 'ring')
+  begin()
+  advance(7000)
+  fireEvent.click(screen.getByRole('button', { name: /엎드려 자기/ }))
+  advance(1321)
+  advance(10)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(ring.mock.calls).toEqual([['alarm-3']])
+})
+
+it('복구한 낮잠에서 이미 재생한 알람은 반복하지 않고 다음 단계만 울린다', async () => {
+  const ring = vi.spyOn(sound, 'ring')
+  const client = new Client({
+    userId: 1,
+    name: student.name,
+    accessToken: 'test',
+    refreshToken: 'test',
+  })
+  const session = { ...initialSession(), phase: 'nap', completed: 2, elapsed: 1210, playedAlarm: 1 }
+  localStorage.setItem(
+    client.storageKey,
+    JSON.stringify({ session, dailyRecordId: 5, offset: 0, computer: false }),
+  )
+  vi.spyOn(client, 'request').mockImplementation(async (path) => {
+    if (path === '/home')
+      return {
+        dailyRecordId: 5,
+        studyDate: dateKey(),
+        dailyStatus: 'ATTENDING',
+        completedPeriods: 2,
+        targetPeriods: 2,
+        todayFocusMinutes: 100,
+        totalStudyMinutes: 100,
+        notificationAllowed: true,
+      }
+    if (path === '/blackboard') return {}
+    if (path === '/award') return { awards: [] }
+    if (path === '/ranking') return { month: 12, rankings: [], myRank: null }
+    throw new Error(path)
+  })
+  await act(async () => {
+    render(<School student={client.student} client={client} exit={vi.fn()} />)
+  })
+  expect(screen.getByRole('dialog', { name: '낮잠' })).toBeDefined()
+  expect(ring).not.toHaveBeenCalled()
+  await act(async () => {
+    advance(50)
+  })
+  expect(ring.mock.calls).toEqual([['alarm-2']])
+})
+
+it('종 재생 중 나간 화면에서는 뒤늦은 종료 이벤트로 수업을 시작하지 않는다', () => {
+  const source = Object.assign(new EventTarget(), {
+    buffer: { duration: 7 },
+  }) as unknown as AudioBufferSourceNode
+  vi.spyOn(sound, 'soundEnabled').mockReturnValue(true)
+  vi.spyOn(sound, 'ring').mockReturnValue(source)
+  const stop = vi.spyOn(sound, 'stopBell')
+  begin()
+  advance(4)
+  cleanup()
+  expect(stop).toHaveBeenCalled()
+  const count = stop.mock.calls.length
+  source.dispatchEvent(new Event('ended'))
+  act(() => vi.advanceTimersByTime(12000))
+  expect(stop).toHaveBeenCalledTimes(count)
+  expect(load(student).days[dateKey()]?.seconds ?? 0).toBe(0)
 })

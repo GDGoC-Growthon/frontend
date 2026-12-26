@@ -43,3 +43,18 @@ it('API 경로 밖으로 나가거나 외부 주소를 지정할 수 없다', as
   }
   expect(upstream).not.toHaveBeenCalled()
 })
+
+it('DELETE는 타이틀 해제 경로에만 본문 없이 전달한다', async () => {
+  vi.stubEnv('API_BASE_URL', 'https://api.example.com/api/v1')
+  const upstream = vi.fn().mockResolvedValue(Response.json({ equippedTitle: null }))
+  vi.stubGlobal('fetch', upstream)
+  const remove = (path: string) =>
+    proxy.fetch(new Request('https://app.example.com/api/v1/' + path, { method: 'DELETE' }))
+  expect((await remove('award/pin')).status).toBe(405)
+  expect((await remove('award/equip')).status).toBe(200)
+  expect(upstream).toHaveBeenCalledOnce()
+  expect(upstream).toHaveBeenCalledWith(
+    'https://api.example.com/api/v1/award/equip',
+    expect.objectContaining({ method: 'DELETE', body: undefined }),
+  )
+})
