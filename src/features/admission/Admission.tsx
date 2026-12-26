@@ -18,6 +18,14 @@ export function Admission({ onEnter }: Props) {
     <>
       <img className="size-full" src="/art/gate.svg" alt="벚나무가 핀 뽀모고등학교 정문" />
 
+      <div
+        aria-hidden
+        className="arrivals pointer-events-none absolute inset-0 overflow-hidden"
+        data-paused={step !== 'gate'}
+      >
+        <div className="arrival boy" />
+        <div className="arrival girl" />
+      </div>
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {Array.from({ length: 18 }, (_, i) => (
           <img
