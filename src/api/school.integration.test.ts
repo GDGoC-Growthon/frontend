@@ -76,6 +76,15 @@ describe.runIf(localServer && import.meta.env.VITE_POMOGO_INTEGRATION === '1')(
       await until(server, () => !!server.snapshot().book.goal)
       expect(server.snapshot().book.title).toBe(0)
       expect(server.snapshot().book.ownRank?.score).toBe(3000)
+      server.change({ title: undefined })
+      await until(server, () => server.snapshot().book.title === undefined)
+      const restored = new SchoolServer(client)
+      restored.load()
+      await until(restored, () => !!restored.snapshot().book.received?.includes(0))
+      expect(restored.snapshot().book.title).toBeUndefined()
+      expect(restored.snapshot().book.ownRank?.title).toBeUndefined()
+      server.change({ title: 0 })
+      await until(server, () => server.snapshot().book.title === 0)
       expect(await client.request('/blackboard')).toMatchObject({
         goalText: '복습',
         dDayDate: '2099-05-01',
@@ -141,7 +150,14 @@ describe.runIf(localServer && import.meta.env.VITE_POMOGO_INTEGRATION === '1')(
         await finish(server, i === 4 ? 'lunch' : 'break')
       }
       server.dispatch({ type: 'go', phase: 'nap' })
-      server.dispatch({ type: 'tick', seconds: 1380 })
+      server.dispatch({ type: 'tick', seconds: 1200 })
+      server.dispatch({ type: 'alarmPlayed', stage: 1 })
+      await until(server, () => server.snapshot().session.playedAlarm === 1)
+      const restored = new SchoolServer(client)
+      restored.load()
+      await phase(restored, 'nap')
+      expect(restored.snapshot().session.playedAlarm).toBe(1)
+      server.dispatch({ type: 'tick', seconds: 180 })
       await phase(server, 'overslept')
       server.dispatch({ type: 'go', phase: 'closing' })
       await phase(server, 'closing')

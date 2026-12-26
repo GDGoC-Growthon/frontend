@@ -1,8 +1,11 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { ApiError, Client } from './client'
 import { SchoolServer } from './school'
 
+afterEach(() => vi.unstubAllGlobals())
+
 function setup() {
+  vi.stubGlobal('localStorage', storageAdapter(new Map()))
   const client = new Client({
     userId: 1,
     name: '연동검사',

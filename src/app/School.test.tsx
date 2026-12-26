@@ -755,3 +755,62 @@ it('백그라운드에서 낮잠 22분째 복귀하면 지난 단계는 건너�
   fireEvent(document, new Event('visibilitychange'))
   expect(ring.mock.calls).toEqual([['alarm-3']])
 })
+
+it('복구한 낮잠에서 이미 재생한 알람은 반복하지 않고 다음 단계만 울린다', async () => {
+  const ring = vi.spyOn(sound, 'ring')
+  const client = new Client({
+    userId: 1,
+    name: student.name,
+    accessToken: 'test',
+    refreshToken: 'test',
+  })
+  const session = { ...initialSession(), phase: 'nap', completed: 2, elapsed: 1210, playedAlarm: 1 }
+  localStorage.setItem(
+    client.storageKey,
+    JSON.stringify({ session, dailyRecordId: 5, offset: 0, computer: false }),
+  )
+  vi.spyOn(client, 'request').mockImplementation(async (path) => {
+    if (path === '/home')
+      return {
+        dailyRecordId: 5,
+        studyDate: dateKey(),
+        dailyStatus: 'ATTENDING',
+        completedPeriods: 2,
+        targetPeriods: 2,
+        todayFocusMinutes: 100,
+        totalStudyMinutes: 100,
+        notificationAllowed: true,
+      }
+    if (path === '/blackboard') return {}
+    if (path === '/award') return { awards: [] }
+    if (path === '/ranking') return { month: 12, rankings: [], myRank: null }
+    throw new Error(path)
+  })
+  await act(async () => {
+    render(<School student={client.student} client={client} exit={vi.fn()} />)
+  })
+  expect(screen.getByRole('dialog', { name: '낮잠' })).toBeDefined()
+  expect(ring).not.toHaveBeenCalled()
+  await act(async () => {
+    advance(50)
+  })
+  expect(ring.mock.calls).toEqual([['alarm-2']])
+})
+
+it('종 재생 중 나간 화면에서는 뒤늦은 종료 이벤트로 수업을 시작하지 않는다', () => {
+  const source = Object.assign(new EventTarget(), {
+    buffer: { duration: 7 },
+  }) as unknown as AudioBufferSourceNode
+  vi.spyOn(sound, 'soundEnabled').mockReturnValue(true)
+  vi.spyOn(sound, 'ring').mockReturnValue(source)
+  const stop = vi.spyOn(sound, 'stopBell')
+  begin()
+  advance(4)
+  cleanup()
+  expect(stop).toHaveBeenCalled()
+  const count = stop.mock.calls.length
+  source.dispatchEvent(new Event('ended'))
+  act(() => vi.advanceTimersByTime(12000))
+  expect(stop).toHaveBeenCalledTimes(count)
+  expect(load(student).days[dateKey()]?.seconds ?? 0).toBe(0)
+})
