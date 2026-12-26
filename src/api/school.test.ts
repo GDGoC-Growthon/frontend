@@ -157,3 +157,22 @@ it('타이틀 해제 요청이 실패하면 적용 중인 타이틀을 유지하
   server.retry()
   await vi.waitFor(() => expect(server.snapshot().book.title).toBeUndefined())
 })
+
+it('백그라운드에서 준비 시간을 초과해도 종 종료 후에만 /start를 한 번 보낸다', async () => {
+  const { server, request } = setup()
+  request
+    .mockResolvedValueOnce({ dailyRecordId: 1, completedPeriods: 0, studyDate: '2026-12-23' })
+    .mockResolvedValueOnce({ sessionId: 4, scheduledInspections: [], remainingToiletChances: 0 })
+  server.dispatch({ type: 'start', minutes: 25 })
+  server.dispatch({ type: 'tick', seconds: 90, waitForBell: true })
+  await vi.waitFor(() =>
+    expect(server.snapshot().session).toMatchObject({ phase: 'ready', elapsed: 6, studied: 0 }),
+  )
+  expect(request).toHaveBeenCalledOnce()
+  server.dispatch({ type: 'bellEnded' })
+  server.dispatch({ type: 'bellEnded' })
+  await vi.waitFor(() =>
+    expect(server.snapshot().session).toMatchObject({ phase: 'class', elapsed: 0, studied: 0 }),
+  )
+  expect(request.mock.calls.map(([path]) => path)).toEqual(['/timetable', '/start'])
+})

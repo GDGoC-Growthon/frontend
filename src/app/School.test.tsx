@@ -709,3 +709,38 @@ it('게시판에서 테스트 알림을 보낸 후 휴식이 끝나면 출석 �
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByText('2교시 · 공부 중')).toBeDefined()
 })
+
+it.each([25, 50] as const)('%i분 수업은 실제 종 종료 전까지 시간을 차감하지 않는다', (minutes) => {
+  const bell = Object.assign(new EventTarget(), {
+    buffer: { duration: 7 },
+  }) as unknown as AudioBufferSourceNode
+  vi.spyOn(sound, 'soundEnabled').mockReturnValue(true)
+  const play = vi.spyOn(sound, 'ring').mockReturnValue(bell)
+  begin(minutes)
+  advance(4)
+  advance(6)
+  expect(play).toHaveBeenCalledOnce()
+  expect(screen.getByRole('timer').textContent).toBe(minutes + ':00')
+  expect(screen.queryByRole('button', { name: '수업 넘기기' })).toBeNull()
+  act(() => {
+    bell.dispatchEvent(new Event('ended'))
+  })
+  expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
+  advance(1)
+  expect(screen.getByRole('timer').textContent).toBe(minutes - 1 + ':59')
+  act(() => {
+    bell.dispatchEvent(new Event('ended'))
+  })
+  advance(1)
+  expect(screen.getByRole('timer').textContent).toBe(minutes - 1 + ':58')
+})
+
+it('브라우저에서 시작음 재생이 차단되어도 준비 단계에서 멈추지 않는다', () => {
+  vi.spyOn(sound, 'soundEnabled').mockReturnValue(true)
+  vi.spyOn(sound, 'ring').mockReturnValue(undefined)
+  begin()
+  advance(4)
+  act(() => vi.advanceTimersByTime(2000))
+  expect(screen.getByRole('button', { name: '수업 넘기기' })).toBeDefined()
+  expect(screen.getByRole('timer').textContent).toBe('50:00')
+})

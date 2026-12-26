@@ -1,14 +1,7 @@
 import type { ReactNode } from 'react'
 import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
-import {
-  readySeconds,
-  alarmNumber,
-  breakLength,
-  clock,
-  duration,
-  type Session,
-} from '../session/session'
+import { bellAt, alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
 import { goalLabel, type RecordBook } from '../records/records'
 import type { ClassroomDialog } from './movement'
 import { Students } from './Students'
@@ -148,7 +141,7 @@ export function Classroom({ s, book, todayPeriods, canWalk, open, children, resu
         />
       )}
       <Students key={s.phase + s.completed} book={book} enabled={canWalk} open={open} />
-      {s.phase === 'ready' && s.elapsed >= readySeconds - 2 && (
+      {s.phase === 'ready' && s.elapsed >= bellAt && (
         <img className="pointer-events-none absolute inset-0" alt="" src="/art/school-bell.svg" />
       )}
       {s.phase === 'ready' && !book.participates && (

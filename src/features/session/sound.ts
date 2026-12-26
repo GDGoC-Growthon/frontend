@@ -27,10 +27,18 @@ async function preload(audio: AudioContext, cue: Bell, url: string) {
   }
 }
 
+export function soundEnabled() {
+  return !!context
+}
+
 export function enableSound() {
   if (!window.AudioContext) return
   if (!context) {
-    context = new AudioContext()
+    try {
+      context = new AudioContext()
+    } catch {
+      return
+    }
     void preload(context, 'start', classStart)
     void preload(context, 'finish', breakTime)
     void preload(context, 'attendance', attendance)
@@ -39,7 +47,9 @@ export function enableSound() {
       if (url) void preload(context, cue, url)
     }
   }
-  void context.resume()
+  void context.resume()?.catch(() => {
+    // A later user gesture may unlock playback.
+  })
 }
 
 export function stopBell() {
@@ -57,7 +67,7 @@ export function ring(cue: Bell | 'soon') {
     source.connect(context.destination)
     source.start()
     track(source)
-    return
+    return source
   }
 
   if (cue === 'attendance') return

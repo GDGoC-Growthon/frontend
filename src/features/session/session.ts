@@ -51,7 +51,9 @@ export function initialSession(cleanStreak = 0): Session {
     pausedFor: 0,
   }
 }
+// The teacher reaches the lectern in six seconds. Audio can hold the ready pose longer.
 export const readySeconds = 6
+export const bellAt = readySeconds - 2
 export const responseSeconds = 30
 export const duration = (s: Session) => s.minutes * 60
 // Older checkpoints may not have saved the previous period's break yet.
@@ -72,7 +74,8 @@ export function studyTime(seconds: number) {
 }
 
 export type Action =
-  | { type: 'tick'; seconds: number }
+  | { type: 'tick'; seconds: number; waitForBell?: boolean }
+  | { type: 'bellEnded' }
   | { type: 'skip'; phase: Phase }
   | { type: 'start' | 'extend'; minutes: Minutes }
   | { type: 'go'; phase: 'extra' | 'meal' | 'nap' | 'closing' | 'early' }
@@ -95,7 +98,7 @@ function warn(s: Session, late = false): Session {
 
 // Advance across timed transitions even after a background tab was throttled.
 // Stop at decisions, which always require the student's input.
-function advance(s: Session, seconds: number): Session {
+function advance(s: Session, seconds: number, waitForBell = false): Session {
   if (seconds <= 0) return s
   if (s.interruption) {
     const pausedFor = s.pausedFor + seconds
@@ -136,18 +139,20 @@ function advance(s: Session, seconds: number): Session {
         },
         'finished',
       )
-      return advance(finished, elapsed - limit)
+      return advance(finished, elapsed - limit, waitForBell)
     }
     case 'finished': {
       const lunch = s.lunchTimeNext ?? s.completed >= 2
       const next = s.optional ? 'extra' : lunch ? 'lunch' : 'break'
-      return elapsed >= 4 ? advance(change(s, next), elapsed - 4) : { ...s, elapsed }
+      return elapsed >= 4 ? advance(change(s, next), elapsed - 4, waitForBell) : { ...s, elapsed }
     }
     case 'break':
       return elapsed >= breakLength(s)
-        ? advance(change(s, 'ready'), elapsed - breakLength(s))
+        ? advance(change(s, 'ready'), elapsed - breakLength(s), waitForBell)
         : { ...s, elapsed }
     case 'ready':
+      if (waitForBell)
+        return s.elapsed >= readySeconds ? s : { ...s, elapsed: Math.min(readySeconds, elapsed) }
       return elapsed >= readySeconds
         ? advance(change({ ...s, warnedThisClass: false }, 'class'), elapsed - readySeconds)
         : { ...s, elapsed }
@@ -172,7 +177,11 @@ export function sessionReducer(s: Session, action: Action): Session {
       if (s.phase === 'break') return advance(s, breakLength(s) - s.elapsed)
       return s
     case 'tick':
-      return advance(s, action.seconds)
+      return advance(s, action.seconds, action.waitForBell)
+    case 'bellEnded':
+      return s.phase === 'ready' && s.elapsed >= bellAt
+        ? change({ ...s, warnedThisClass: false }, 'class')
+        : s
     case 'go':
       if (action.phase === 'early')
         return { ...s, phase: 'early', earlyFrom: s.phase === 'break' ? 'break' : 'class' }

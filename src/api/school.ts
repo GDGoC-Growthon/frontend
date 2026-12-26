@@ -61,7 +61,7 @@ function limitTick(s: Session, action: Action): Action {
     break: breakLength(s),
   }
   const end = ends[s.phase]
-  return end ? { type: 'tick', seconds: Math.min(action.seconds, end - s.elapsed) } : action
+  return end ? { ...action, seconds: Math.min(action.seconds, end - s.elapsed) } : action
 }
 
 export class SchoolServer {

@@ -5,17 +5,18 @@ import {
   breakLength,
   duration,
   initialSession,
+  bellAt,
   readySeconds,
   responseSeconds,
   sessionReducer,
   type Session,
 } from './session'
 import { notificationsEnabled, showNotice } from './notifications'
-import { alarms, ring, stopBell } from './sound'
+import { alarms, ring, soundEnabled, stopBell } from './sound'
 
 function chime(s: Session) {
   if (s.phase === 'nap') return alarms[alarmNumber(s) - 1]
-  if (s.phase === 'ready' && s.elapsed >= readySeconds - 2) return 'start'
+  if (s.phase === 'ready' && s.elapsed >= bellAt) return 'start'
   if (s.phase === 'finished') return 'finish'
   if (s.phase === 'break' && breakLength(s) - s.elapsed <= 30) return 'soon'
   return 0
@@ -27,12 +28,38 @@ export function useSession(name: string, computer: boolean, streak: number, serv
   const dispatch = server?.dispatch ?? localDispatch
   const outside = useRef<number | null>(null)
   const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
+  const previous = useRef(0)
   const sound = chime(session)
   useEffect(() => {
+    if (sound === 'start') {
+      const source = ring(sound)
+      if (!soundEnabled()) return
+      // Ended also fires for stop(). Remove the listener before cancelling playback.
+      function finish() {
+        clearTimeout(timeout)
+        source?.removeEventListener('ended', finish)
+        previous.current = Date.now()
+        dispatch({ type: 'bellEnded' })
+      }
+      source?.addEventListener('ended', finish)
+      // Recover if playback is blocked, suspended indefinitely or the MP3 failed to load.
+      const timeout = window.setTimeout(
+        () => {
+          finish()
+          stopBell()
+        },
+        source?.buffer ? source.buffer.duration * 1000 + 1500 : (readySeconds - bellAt) * 1000,
+      )
+      return () => {
+        clearTimeout(timeout)
+        source?.removeEventListener('ended', finish)
+        stopBell()
+      }
+    }
     if (sound) ring(sound)
     if (session.phase === 'nap' && sound) return stopBell
     if (session.phase === 'early') stopBell()
-  }, [sound, session.phase])
+  }, [sound, session.phase, dispatch])
   useEffect(() => stopBell, [])
 
   const periodId = server?.snapshot().period?.sessionId
@@ -130,14 +157,14 @@ export function useSession(name: string, computer: boolean, streak: number, serv
     else if (ask) dispatch({ type: 'check', replyBy: deadline })
   })
   useEffect(() => {
-    let previous = Date.now()
+    previous.current = Date.now()
     function update() {
       const now = Date.now()
-      const seconds = Math.floor((now - previous) / 1000)
+      const seconds = Math.floor((now - previous.current) / 1000)
       if (seconds < 1) return
-      previous += seconds * 1000
+      previous.current += seconds * 1000
       // The interval preceding an attendance prompt still belongs to the class.
-      dispatch({ type: 'tick', seconds })
+      dispatch({ type: 'tick', seconds, waitForBell: soundEnabled() })
       inspect(now, seconds)
     }
     const timer = setInterval(update, 250)
