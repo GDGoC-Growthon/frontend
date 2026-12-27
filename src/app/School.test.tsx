@@ -121,6 +121,7 @@ it('필기 모드에서 10초를 넘겨 이탈하면 첫 경고 후 두 번째�
   const input = screen.getByLabelText('흐린 문장을 똑같이 따라 쓰세요')
   fireEvent.change(input, { target: { value: '틀린 문장' } })
   expect(screen.getByText('깜지 완료').hasAttribute('disabled')).toBe(true)
+  expect(screen.queryByRole('button', { name: '시연 종료' })).toBeNull()
   fireEvent.change(input, { target: { value: '공부 중 딴짓을 하지 않겠습니다' } })
   click('깜지 완료')
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -813,4 +814,116 @@ it('종 재생 중 나간 화면에서는 뒤늦은 종료 이벤트로 수업�
   act(() => vi.advanceTimersByTime(12000))
   expect(stop).toHaveBeenCalledTimes(count)
   expect(load(student).days[dateKey()]?.seconds ?? 0).toBe(0)
+})
+
+it('필기 모드 깜지 시연은 수업 중에만 열리고, 완료 후 시간과 첫 경고를 보존한다', () => {
+  begin()
+  const demo = () => screen.queryByRole('button', { name: '깜지 시연' })
+  expect(demo()).toBeNull()
+  advance(readySeconds + 13)
+  const skipped = screen.getByRole('button', { name: '수업 넘기기' })
+  expect(skipped.nextElementSibling).toBe(demo())
+  expect(demo()?.className).toBe(skipped.className)
+  click('깜지 시연')
+  expect(screen.getByText(/어디 갔다 왔어/)).toBeDefined()
+  expect(demo()).toBeNull()
+  advance(2)
+  expect(screen.getByRole('dialog', { name: '벌칙 · 깜지' })).toBeDefined()
+  advance(60)
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: '공부 중 딴짓을 하지 않겠습니다' },
+  })
+  click('깜지 완료')
+  expect(screen.getByRole('timer').textContent).toBe('49:47')
+  advance(1)
+  expect(screen.getByRole('timer').textContent).toBe('49:46')
+  fireEvent.blur(window)
+  advance(11)
+  fireEvent.focus(window)
+  advance(2)
+  expect(screen.getByText('경고')).toBeDefined()
+  advance(3)
+  click('수업 넘기기')
+  advance(4)
+  expect(screen.getByRole('button', { name: '휴식 넘기기' })).toBeDefined()
+  expect(demo()).toBeNull()
+})
+
+it('컴퓨터 모드 시연에서 응답하면 복귀하고 5초 동안 대답이 없으면 깜지를 연다', () => {
+  const ring = vi.spyOn(sound, 'ring')
+  begin(25)
+  advance(readySeconds)
+  click('컴퓨터 공부 모드로 전환')
+  click('깜지 시연')
+  expect(screen.getByText(/김뽀모, 너 딴짓/)).toBeDefined()
+  expect(ring).toHaveBeenCalledWith('attendance')
+  expect(screen.getByText('응답 시간 5초')).toBeDefined()
+  click('네!')
+  advance(6)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  click('깜지 시연')
+  advance(4)
+  expect(screen.getByText('응답 시간 1초')).toBeDefined()
+  advance(1)
+  click('시연 종료')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('timer').textContent).toBe('24:54')
+})
+
+it('서버 연결 시 시연이 제출, 경고 및 예정된 출석 검사 기록을 변경하지 않는다', async () => {
+  const client = new Client({
+    userId: 1,
+    name: student.name,
+    accessToken: 'test',
+    refreshToken: 'test',
+  })
+  const request = vi.spyOn(client, 'request').mockImplementation(async (path) => {
+    if (path === '/home')
+      return {
+        dailyRecordId: 5,
+        studyDate: dateKey(),
+        dailyStatus: 'ATTENDING',
+        completedPeriods: 0,
+        targetPeriods: 2,
+        todayFocusMinutes: 0,
+        totalStudyMinutes: 0,
+        notificationAllowed: true,
+      }
+    if (path === '/blackboard') return {}
+    if (path === '/award') return { awards: [] }
+    if (path === '/ranking') return { month: 12, rankings: [], myRank: null }
+    if (path === '/17/pass') return {}
+    throw new Error(path)
+  })
+  const session = { ...initialSession(), phase: 'class', elapsed: 29, studied: 29, warnings: 1 }
+  const period = {
+    sessionId: 42,
+    scheduledInspections: [{ inspectionId: 17, scheduledSecond: 30 }],
+  }
+  localStorage.setItem(
+    client.storageKey,
+    JSON.stringify({ session, period, dailyRecordId: 5, offset: 0, computer: false }),
+  )
+  await act(async () => {
+    render(<School student={client.student} client={client} exit={vi.fn()} />)
+  })
+  const before = localStorage.getItem(client.storageKey)
+  request.mockClear()
+  click('깜지 시연')
+  advance(2)
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: '공부 중 딴짓을 하지 않겠습니다' },
+  })
+  click('깜지 완료')
+  expect(localStorage.getItem(client.storageKey)).toBe(before)
+  expect(request).not.toHaveBeenCalled()
+  await act(async () => {
+    advance(1)
+  })
+  expect(request).toHaveBeenCalledExactlyOnceWith('/17/pass', 'POST')
+  expect(JSON.parse(localStorage.getItem(client.storageKey)!).session).toMatchObject({
+    warnings: 1,
+    elapsed: 30,
+    studied: 30,
+  })
 })
