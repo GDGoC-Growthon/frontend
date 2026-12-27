@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Attendance } from '../session/Attendance'
-import { readySeconds, type Session } from '../session/session'
+import { readySeconds, type ClassroomSession, type Session } from '../session/session'
 import { SlidingDoor } from './SlidingDoor'
 import { TurningTeacher } from './TurningTeacher'
 import { panelEdge, step, teacherPose, type Pose } from './motion'
@@ -126,7 +126,7 @@ export function Teacher({
   name,
   resume,
 }: {
-  session: Session
+  session: ClassroomSession
   name: string
   resume: () => void
 }) {

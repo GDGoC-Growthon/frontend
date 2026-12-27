@@ -1,7 +1,15 @@
 import type { ReactNode } from 'react'
 import { DashedBorder } from '../../shared/DashedBorder'
 import { Timetable } from '../schedule/Timetable'
-import { bellAt, alarmNumber, breakLength, clock, duration, type Session } from '../session/session'
+import {
+  bellAt,
+  alarmNumber,
+  breakLength,
+  clock,
+  duration,
+  type ClassroomSession,
+  type Session,
+} from '../session/session'
 import { goalLabel, type RecordBook } from '../records/records'
 import type { ClassroomDialog } from './movement'
 import { Students } from './Students'
@@ -10,7 +18,7 @@ import { Teacher } from './Teacher'
 import './classroom.css'
 
 type Props = {
-  s: Session
+  s: ClassroomSession
   book: RecordBook
   resume: () => void
   todayPeriods: number
