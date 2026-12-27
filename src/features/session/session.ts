@@ -56,6 +56,10 @@ export function initialSession(cleanStreak = 0): Session {
 export const readySeconds = 6
 export const bellAt = readySeconds - 2
 export const responseSeconds = 30
+export const demoResponseSeconds = 5
+export const caughtSeconds = 2
+// Only the classroom view receives this flag. It never enters the saved session.
+export type ClassroomSession = Session & { attendanceDemo?: boolean }
 export const duration = (s: Session) => s.minutes * 60
 // Older checkpoints may not have saved the previous period's break yet.
 export const breakLength = (s: Session) => s.breakSeconds ?? duration(s) / 5
@@ -117,7 +121,7 @@ function advance(s: Session, seconds: number, waitForBell = false): Session {
       case 'away':
         return pausedFor >= 300 ? warn(s, true) : { ...s, pausedFor }
       case 'caught':
-        return pausedFor >= 2 ? warn(s) : { ...s, pausedFor }
+        return pausedFor >= caughtSeconds ? warn(s) : { ...s, pausedFor }
       case 'late':
       case 'warning':
         return pausedFor >= 3 ? pause(s) : { ...s, pausedFor }

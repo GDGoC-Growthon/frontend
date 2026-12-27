@@ -1,3 +1,4 @@
+import { preload } from 'react-dom'
 import { canSkip, type Client } from '../api/client'
 import { SchoolServer } from '../api/school'
 import { OnlineSchool } from './OnlineSchool'
@@ -14,9 +15,12 @@ import { Setup } from '../features/schedule/Setup'
 import { TimetableDialog } from '../features/schedule/Timetable'
 import { Choices, Quit } from '../features/session/Choices'
 import { notificationsEnabled } from '../features/session/notifications'
+import { caughtSeconds, demoResponseSeconds } from '../features/session/session'
 import { enableSound } from '../features/session/sound'
 import { useSession } from '../features/session/useSession'
 
+const demoButtonClass =
+  'border-ink bg-pine text-paper h-16 rounded-full border-[3px] px-6 text-[23px] font-bold shadow-[0_4px_0_#352924]'
 const alertMessage = '알림이 켜졌어요'
 type Dialog = 'board' | 'goal' | 'timetable' | 'quit'
 type SchoolProps = { student: Student; exit: () => void }
@@ -40,9 +44,16 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
   const {
     session: s,
     dispatch,
+    resume,
+    startAttendanceDemo,
     noticeFailed,
     dismissNoticeError,
   } = useSession(student.name, computer, initial.streak, server)
+  if (canSkip && s.phase === 'ready') {
+    for (const asset of ['teacher-angry', 'teacher-call', 'caught', 'roll-call']) {
+      preload('/art/' + asset + '.svg', { as: 'image' })
+    }
+  }
   const [overlay, setOverlay] = useState<{
     dialog: Dialog
     phase: typeof s.phase
@@ -106,11 +117,7 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
   }
   return (
     <Classroom
-      resume={() =>
-        dispatch(
-          s.interruption === 'rollCall' ? { type: 'reply', at: Date.now() } : { type: 'resume' },
-        )
-      }
+      resume={resume}
       s={scene}
       canWalk={s.phase === 'break' && !modal}
       todayPeriods={day.periods}
@@ -145,15 +152,32 @@ function SchoolView({ student, exit, server }: SchoolProps & { server?: SchoolSe
         !modal &&
         !s.interruption &&
         (s.phase === 'class' || s.phase === 'break') && (
-          <button
-            type="button"
-            className="border-ink bg-pine text-paper absolute top-8 left-8 h-16 rounded-full border-[3px] px-6 text-[23px] font-bold shadow-[0_4px_0_#352924]"
-            onClick={() => dispatch({ type: 'skip', phase: s.phase })}
-          >
-            {s.phase === 'class' ? '수업 넘기기' : '휴식 넘기기'}
-          </button>
+          <div className="absolute top-8 left-8 flex gap-4">
+            <button
+              type="button"
+              className={demoButtonClass}
+              onClick={() => dispatch({ type: 'skip', phase: s.phase })}
+            >
+              {s.phase === 'class' ? '수업 넘기기' : '휴식 넘기기'}
+            </button>
+            {s.phase === 'class' && (
+              <button
+                type="button"
+                className={demoButtonClass}
+                onClick={startAttendanceDemo}
+                disabled={remote?.pendingComputer !== undefined}
+                title={
+                  computer
+                    ? `호명 후 ${demoResponseSeconds}초 안에 대답하지 않으면 깜지가 열려요.`
+                    : `선생님이 적발하고 ${caughtSeconds}초 뒤에 깜지가 열려요.`
+                }
+              >
+                깜지 시연
+              </button>
+            )}
+          </div>
         )}
-      {toast && toast !== alertMessage && s.phase === 'class' && !modal && (
+      {toast && toast !== alertMessage && s.phase === 'class' && !s.attendanceDemo && !modal && (
         <p
           role="status"
           className={`absolute inset-x-[680px] top-6 grid h-[70px] place-items-center rounded-full bg-[#ffd36b] text-[24px] font-bold ${computer ? 'border-4 text-[#35261e]' : 'text-paper'}`}

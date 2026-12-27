@@ -3,16 +3,34 @@ import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import {
   alarmNumber,
   breakLength,
+  demoResponseSeconds,
+  caughtSeconds,
   duration,
   initialSession,
   bellAt,
   readySeconds,
   responseSeconds,
   sessionReducer,
+  type ClassroomSession,
   type Session,
 } from './session'
 import { notificationsEnabled, showNotice } from './notifications'
 import { alarms, ring, soundEnabled, stopBell } from './sound'
+
+type AttendanceDemo = {
+  interruption: 'caught' | 'rollCall' | 'copy'
+  pausedFor: number
+}
+
+function advanceDemo(
+  demo: AttendanceDemo | undefined,
+  seconds: number,
+): AttendanceDemo | undefined {
+  if (!demo || demo.interruption === 'copy') return demo
+  const pausedFor = demo.pausedFor + seconds
+  const limit = demo.interruption === 'rollCall' ? demoResponseSeconds : caughtSeconds
+  return pausedFor >= limit ? { interruption: 'copy', pausedFor: 0 } : { ...demo, pausedFor }
+}
 
 function chime(s: Session) {
   if (s.phase === 'nap') return alarms[alarmNumber(s) - 1]
@@ -24,7 +42,14 @@ function chime(s: Session) {
 
 export function useSession(name: string, computer: boolean, streak: number, server?: SchoolServer) {
   const [local, localDispatch] = useReducer(sessionReducer, streak, initialSession)
-  const session = server?.snapshot().session ?? local
+  const current = server?.snapshot().session ?? local
+  const [demo, setDemo] = useState<AttendanceDemo>()
+  const demonstrating = !!demo && current.phase === 'class' && !current.interruption
+  // A delayed server response may have ended the class or started a real inspection.
+  if (demo && !demonstrating) setDemo(undefined)
+  const session: ClassroomSession = demonstrating
+    ? { ...current, ...demo, attendanceDemo: true }
+    : current
   const dispatch = server?.dispatch ?? localDispatch
   const outside = useRef<number | null>(null)
   const checks = useRef<{ scheduledSecond: number; inspectionId: number }[]>([])
@@ -172,6 +197,11 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       const seconds = Math.floor((now - previous.current) / 1000)
       if (seconds < 1) return
       previous.current += seconds * 1000
+      // Pause the real clock and scheduled inspections while rehearsing.
+      if (demonstrating) {
+        setDemo((state) => advanceDemo(state, seconds))
+        return
+      }
       // The interval preceding an attendance prompt still belongs to the class.
       dispatch({ type: 'tick', seconds, waitForBell: soundEnabled() })
       inspect(now, seconds)
@@ -182,6 +212,29 @@ export function useSession(name: string, computer: boolean, streak: number, serv
       clearInterval(timer)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [dispatch])
-  return { session, dispatch, noticeFailed, dismissNoticeError: () => setNoticeFailed(false) }
+  }, [dispatch, demonstrating])
+
+  function resume() {
+    if (demonstrating) setDemo(undefined)
+    else
+      dispatch(
+        session.interruption === 'rollCall'
+          ? { type: 'reply', at: Date.now() }
+          : { type: 'resume' },
+      )
+  }
+
+  function startAttendanceDemo() {
+    if (current.phase !== 'class' || current.interruption || demo) return
+    setDemo({ interruption: computer ? 'rollCall' : 'caught', pausedFor: 0 })
+  }
+
+  return {
+    session,
+    dispatch,
+    resume,
+    startAttendanceDemo,
+    noticeFailed,
+    dismissNoticeError: () => setNoticeFailed(false),
+  }
 }
